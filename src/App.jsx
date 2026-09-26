@@ -6,6 +6,13 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
+import { StudyProvider } from '@/lib/StudyContext';
+import AppLayout from '@/components/layout/AppLayout';
+import Study from '@/pages/Study';
+import Library from '@/pages/Library';
+import CrossRefIndex from '@/pages/CrossRefIndex';
+import Notes from '@/pages/Notes';
+import Settings from '@/pages/Settings';
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -33,10 +40,18 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
-    <Routes>
-      {/* Add your page Route elements here */}
-      <Route path="*" element={<PageNotFound />} />
-    </Routes>
+    <StudyProvider>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Study />} />
+          <Route path="/library" element={<Library />} />
+          <Route path="/cross-references" element={<CrossRefIndex />} />
+          <Route path="/notes" element={<Notes />} />
+          <Route path="/settings" element={<Settings />} />
+        </Route>
+        <Route path="*" element={<PageNotFound />} />
+      </Routes>
+    </StudyProvider>
   );
 };
 

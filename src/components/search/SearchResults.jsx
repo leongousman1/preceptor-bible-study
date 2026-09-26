@@ -1,0 +1,77 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { parseReference, formatRef, verseRef, startVerseRef } from '@/lib/bible';
+import { useStudy } from '@/lib/StudyContext';
+import { useCurated, useAllPrecepts } from '@/lib/useCurated';
+import { useChapter } from '@/lib/useChapter';
+import ResultGroup, { ResultRow } from '@/components/search/ResultGroup';
+
+export default function SearchResults({ query, onPick }) {
+  const navigate = useNavigate();
+  const { state, actions } = useStudy();
+  const { subjects } = useCurated();
+  const precepts = useAllPrecepts();
+  const { book, chapter } = state.reading;
+  const { data } = useChapter(book, chapter);
+  const q = query.trim();
+  const ql = q.toLowerCase();
+  const go = (fn, path = '/') => { fn(); navigate(path); onPick?.(); };
+
+  const ref = parseReference(q);
+  const refStr = ref?.verse ? verseRef(ref.book, ref.chapter, ref.verse) : null;
+  const subj = q.length > 1 ? subjects.filter((s) => [s.title, ...(s.aliases || []), s.overview].some((t) => t?.toLowerCase().includes(ql))) : [];
+  const prec = q.length > 1 ? precepts.filter((p) => [p.source_ref, p.target_ref, p.explanation].some((t) => t?.toLowerCase().includes(ql))).slice(0, 6) : [];
+  const notes = q.length > 1 ? Object.values(state.notes).filter((n) => n.text.toLowerCase().includes(ql)).slice(0, 6) : [];
+  const verses = q.length > 2 ? (data?.verses || []).filter((v) => v.text.toLowerCase().includes(ql)).slice(0, 6) : [];
+  const nothing = !ref && !subj.length && !prec.length && !notes.length && !verses.length;
+
+  return (
+    <div className="py-2">
+      {ref && (
+        <ResultGroup label="Scripture reference">
+          {refStr ? (
+            <div className="px-4 py-2">
+              <div className="font-display text-lg text-gold mb-2">{formatRef(ref)}</div>
+              <div className="flex flex-wrap gap-2">
+                {state.trail && (
+                  <button onClick={() => go(() => actions.continueTo(refStr, 'search'))} className="h-10 px-3 rounded-lg bg-gold text-canvas text-sm font-semibold">
+                    Continue current study
+                  </button>
+                )}
+                <button onClick={() => go(() => actions.startStudy(refStr, { cause: 'search' }))} className="h-10 px-3 rounded-lg border border-hairline hover:bg-surface-hover text-sm">
+                  Start new study here
+                </button>
+              </div>
+            </div>
+          ) : (
+            <ResultRow title={formatRef(ref)} meta="Open chapter" onClick={() => go(() => actions.goToChapter(ref.book, ref.chapter))} />
+          )}
+        </ResultGroup>
+      )}
+      {subj.length > 0 && (
+        <ResultGroup label="Subjects">
+          {subj.map((s) => <ResultRow key={s.id} title={s.title} meta={`Anchor · ${s.anchor_ref}`} onClick={() => go(() => {}, `/library?s=${s.slug}`)} />)}
+        </ResultGroup>
+      )}
+      {prec.length > 0 && (
+        <ResultGroup label="Precepts">
+          {prec.map((p) => (
+            <ResultRow key={p.id} title={`${p.source_ref} → ${p.target_ref}`} meta={p.provenance === 'personal' ? 'Personal precept' : 'Curated precept'}
+              onClick={() => { const r = parseReference(startVerseRef(p.source_ref)); go(() => actions.goToChapter(r.book, r.chapter, r.verse)); }} />
+          ))}
+        </ResultGroup>
+      )}
+      {verses.length > 0 && (
+        <ResultGroup label={`In ${book} ${chapter}`}>
+          {verses.map((v) => <ResultRow key={v.verse} title={`${book} ${chapter}:${v.verse}`} meta={v.text} onClick={() => go(() => actions.goToChapter(book, chapter, v.verse))} />)}
+        </ResultGroup>
+      )}
+      {notes.length > 0 && (
+        <ResultGroup label="My notes">
+          {notes.map((n) => { const r = parseReference(n.ref); return <ResultRow key={n.ref} title={n.ref} meta={n.text} onClick={() => go(() => actions.goToChapter(r.book, r.chapter, r.verse))} />; })}
+        </ResultGroup>
+      )}
+      {nothing && <p className="px-4 py-3 text-sm text-ink-muted">No matches. Try a reference like “John 1:1”, a subject, or a phrase.</p>}
+    </div>
+  );
+}

@@ -11,6 +11,12 @@ module.exports = {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
+  			canvas: '#0F0E13',
+  			surface: { DEFAULT: '#18171E', hover: '#24222C' },
+  			hairline: '#2E2B38',
+  			ink: { DEFAULT: '#F3EFE0', muted: '#A39E93' },
+  			gold: { DEFAULT: '#D4A359', muted: '#2B2319' },
+  			ember: '#E06C53',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {
@@ -66,7 +72,8 @@ module.exports = {
   			heading: ['var(--font-heading)'],
   			body: ['var(--font-body)'],
   			display: ['var(--font-display)'],
-  			mono: ['var(--font-mono)']
+  			mono: ['var(--font-mono)'],
+  			ui: ['var(--font-ui)']
   		},
   		keyframes: {
   			'accordion-down': {

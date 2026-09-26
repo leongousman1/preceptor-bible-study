@@ -1,0 +1,43 @@
+{
+  "name": "S12Mapping",
+  "type": "object",
+  "properties": {
+    "book": {
+      "type": "string"
+    },
+    "chapter": {
+      "type": "number"
+    },
+    "verse_start": {
+      "type": "number"
+    },
+    "verse_end": {
+      "type": "number"
+    },
+    "stage_code": {
+      "type": "string"
+    },
+    "relationship": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "recalled",
+        "anticipated"
+      ],
+      "default": "primary"
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "approved": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "book",
+    "chapter",
+    "verse_start",
+    "stage_code"
+  ]
+}

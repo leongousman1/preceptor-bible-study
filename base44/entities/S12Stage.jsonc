@@ -1,0 +1,26 @@
+{
+  "name": "S12Stage",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "order": {
+      "type": "number"
+    },
+    "description": {
+      "type": "string"
+    },
+    "anchor_range": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "order"
+  ]
+}

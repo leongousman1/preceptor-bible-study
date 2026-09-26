@@ -1,0 +1,46 @@
+{
+  "name": "Precept",
+  "type": "object",
+  "properties": {
+    "source_ref": {
+      "type": "string",
+      "description": "Source Scripture reference"
+    },
+    "target_ref": {
+      "type": "string",
+      "description": "Supporting Scripture reference"
+    },
+    "title": {
+      "type": "string"
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "curated",
+        "personal"
+      ],
+      "default": "curated"
+    },
+    "subject_id": {
+      "type": "string"
+    },
+    "chain_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "retired"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "source_ref",
+    "target_ref"
+  ]
+}
