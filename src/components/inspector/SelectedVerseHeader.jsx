@@ -11,7 +11,7 @@ export default function SelectedVerseHeader({ selRef }) {
 
   return (
     <div className="px-4 pt-5 pb-4 border-b border-hairline bg-[radial-gradient(ellipse_at_top_left,rgba(212,163,89,0.10),transparent_60%)]">
-      <div className="text-[12px] uppercase tracking-[0.2em] text-ink-muted">Preceptor Inspector</div>
+      <div className="text-[12px] uppercase tracking-[0.2em] text-ink-muted">Preceptor Insights · {selRef || 'No verse'}</div>
       {selRef ? (
         <>
           <div className="flex items-start justify-between gap-3 mt-1">

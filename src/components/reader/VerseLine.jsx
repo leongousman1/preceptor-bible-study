@@ -7,8 +7,8 @@ export default function VerseLine({ n, text, selected, hasPrecepts, hasNote, boo
       id={`v-${n}`}
       onClick={onClick}
       aria-pressed={selected}
-      className={`w-full text-left flex gap-3 rounded-lg px-3 py-2 transition-colors scroll-mt-40 ${
-        selected ? 'bg-gold-muted shadow-[inset_3px_0_0_#D4A359,0_0_40px_-12px_rgba(212,163,89,0.35)]' : 'hover:bg-surface'
+      className={`w-full text-left flex gap-3 rounded-lg px-3 py-2 transition-colors scroll-mt-40 ring-inset ${
+        selected ? 'bg-gold-muted shadow-[inset_3px_0_0_#D4A359] ring-1 ring-gold/25' : 'hover:bg-surface hover:ring-1 hover:ring-hairline/60'
       }`}
     >
       <span className="font-display text-gold text-sm pt-1.5 w-7 shrink-0 text-right tabular-nums">{n}</span>

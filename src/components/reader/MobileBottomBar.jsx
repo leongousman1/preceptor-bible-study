@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Search, Sparkles } from 'lucide-react';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { useStudy } from '@/lib/StudyContext';
+import { verseRef } from '@/lib/bible';
 import TranslationSelect from '@/components/layout/TranslationSelect';
 import SearchResults from '@/components/search/SearchResults';
 
 export default function MobileBottomBar() {
-  const { setInsightsOpen } = useStudy();
+  const { state, setInsightsOpen } = useStudy();
+  const selRef = state.selected ? verseRef(state.reading.book, state.reading.chapter, state.selected) : null;
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState('');
 
@@ -18,7 +20,7 @@ export default function MobileBottomBar() {
         </button>
         <TranslationSelect className="h-12" />
         <button onClick={() => setInsightsOpen(true)} className="flex-1 h-12 rounded-xl bg-gold text-canvas font-semibold flex items-center justify-center gap-2 shadow-[0_0_30px_-8px_rgba(212,163,89,0.7)]">
-          <Sparkles className="w-5 h-5" /> Preceptor Insights
+          <Sparkles className="w-5 h-5" /> Preceptor Insights{selRef ? ` · ${selRef}` : ''}
         </button>
       </div>
       <Drawer open={searchOpen} onOpenChange={setSearchOpen}>

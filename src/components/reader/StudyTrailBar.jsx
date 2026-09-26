@@ -11,9 +11,15 @@ export default function StudyTrailBar() {
 
   if (!t) {
     return (
-      <div className="border-b border-hairline px-5 md:px-12 py-3 text-sm text-ink-muted flex items-center gap-2">
-        <Route className="w-4 h-4 text-gold shrink-0" />
-        <span>No active study. Follow a precept, or begin a subject from the <Link to="/library" className="text-gold hover:underline underline-offset-4">Library</Link>.</span>
+      <div className="border-b border-hairline px-4 md:px-12 py-2.5 flex items-center gap-2.5 text-[13px] flex-wrap">
+        <Route className="w-4 h-4 text-ink-muted shrink-0" />
+        <span className="text-[11px] uppercase tracking-[0.16em] text-ink-muted">Study Trail</span>
+        <span className="text-hairline">—</span>
+        <span className="text-ink-muted">No active chain</span>
+        <span className="text-hairline">·</span>
+        <Link to="/library" className="text-gold hover:underline underline-offset-4">Start from Subjects</Link>
+        <span className="text-hairline">·</span>
+        <span className="text-ink-muted">Follow a precept</span>
       </div>
     );
   }
@@ -21,13 +27,15 @@ export default function StudyTrailBar() {
   const chain = chains.find((c) => c.id === t.chainId);
 
   return (
-    <div className="sticky top-0 z-10 bg-canvas/95 backdrop-blur border-b border-hairline px-4 md:px-12 py-3 space-y-2">
-      <div className="flex items-center gap-x-3 gap-y-2 flex-wrap">
-        <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.16em] text-ink-muted">
-          Origin <span className="font-display normal-case tracking-normal text-sm text-gold">{t.origin}</span>
-          {subject && <span className="normal-case tracking-normal text-ink">· {subject.title}</span>}
-          {chain && <span className="hidden lg:inline normal-case tracking-normal">· {chain.title}</span>}
-        </div>
+    <div className="sticky top-0 z-10 bg-canvas/95 backdrop-blur border-b border-hairline px-4 md:px-12 py-2.5 space-y-2">
+      <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-[13px]">
+        <Route className="w-4 h-4 text-gold shrink-0" />
+        <span className="text-ink font-medium">{subject?.title || chain?.title || 'Study'}</span>
+        <span className="text-hairline">·</span>
+        <span className="text-ink-muted">Step {t.cursor + 1} of {t.steps.length}</span>
+        <span className="text-hairline">·</span>
+        <span className="text-ink-muted">Origin: <span className="font-display text-gold">{t.origin}</span></span>
+        {chain && <><span className="text-hairline hidden lg:inline">·</span><span className="text-ink-muted hidden lg:inline">{chain.title}</span></>}
         <div className="ml-auto flex gap-2">
           <button onClick={actions.backOne} disabled={t.cursor === 0}
             className="h-10 px-3 rounded-lg border border-hairline text-sm flex items-center gap-1.5 hover:bg-surface-hover disabled:opacity-40 disabled:pointer-events-none">
