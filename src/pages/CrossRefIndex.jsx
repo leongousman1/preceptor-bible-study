@@ -5,6 +5,7 @@ import { useStudy } from '@/lib/StudyContext';
 import { useCurated, useAllPrecepts } from '@/lib/useCurated';
 import { parseReference, startVerseRef } from '@/lib/bible';
 import PageShell from '@/components/PageShell';
+import { Card, Chip } from '@/components/ui/study';
 
 export default function CrossRefIndex() {
   const precepts = useAllPrecepts();
@@ -22,20 +23,18 @@ export default function CrossRefIndex() {
         className="w-full h-12 px-4 mb-6 rounded-lg bg-surface border border-hairline text-base text-ink placeholder:text-ink-muted focus:outline-none focus:border-gold" />
       {isLoading && <div className="h-24 rounded-lg bg-surface animate-pulse" />}
       {!isLoading && list.length === 0 && <p className="text-ink-muted">No precepts found.</p>}
-      <div className="rounded-lg border border-hairline divide-y divide-hairline overflow-hidden">
+      <Card className="divide-y divide-hairline overflow-hidden">
         {list.map((p) => (
           <div key={p.id} className="bg-surface p-4 flex flex-wrap items-center gap-3">
             <button onClick={() => open(p.source_ref)} className="font-display text-gold hover:underline underline-offset-4 min-h-11">{p.source_ref}</button>
             <ArrowRight className="w-4 h-4 text-ink-muted" />
             <button onClick={() => open(p.target_ref)} className="font-display text-ink hover:text-gold min-h-11">{p.target_ref}</button>
             <span className="text-xs text-ink-muted">{subjects.find((s) => s.id === p.subject_id)?.title}</span>
-            <span className={`ml-auto text-[12px] uppercase tracking-wider px-2 py-1 rounded-md ${p.provenance === 'personal' ? 'border border-ember/50 text-ember' : 'bg-gold-muted text-gold'}`}>
-              {p.provenance === 'personal' ? 'Personal' : 'Curated'}
-            </span>
+            <Chip tone={p.provenance === 'personal' ? 'personal' : 'curated'} className="ml-auto">{p.provenance === 'personal' ? 'Personal' : 'Curated'}</Chip>
             {p.explanation && <p className="basis-full font-body text-sm text-ink-muted">{p.explanation}</p>}
           </div>
         ))}
-      </div>
+      </Card>
     </PageShell>
   );
 }

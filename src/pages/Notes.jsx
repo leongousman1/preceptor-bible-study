@@ -6,8 +6,7 @@ import { useStudy } from '@/lib/StudyContext';
 import { parseReference } from '@/lib/bible';
 import PageShell from '@/components/PageShell';
 import EmptyHint from '@/components/inspector/EmptyHint';
-
-const TAB = 'h-9 text-[12px] uppercase tracking-[0.12em] text-ink-muted data-[state=active]:bg-gold-muted data-[state=active]:text-gold';
+import { Card, tabClass } from '@/components/ui/study';
 
 function Row({ refStr, sub, onOpen, onRemove, removeLabel }) {
   return (
@@ -32,21 +31,21 @@ export default function Notes() {
     <PageShell eyebrow="Personal study" title="Notes & Bookmarks" intro="Private to you, saved on this device.">
       <Tabs defaultValue="notes">
         <TabsList className="h-11 p-1 bg-surface border border-hairline mb-5">
-          <TabsTrigger value="notes" className={TAB}>My notes ({notes.length})</TabsTrigger>
-          <TabsTrigger value="bookmarks" className={TAB}>Bookmarks ({marks.length})</TabsTrigger>
+          <TabsTrigger value="notes" className={tabClass}>My notes ({notes.length})</TabsTrigger>
+          <TabsTrigger value="bookmarks" className={tabClass}>Bookmarks ({marks.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="notes">
           {notes.length === 0 ? <EmptyHint icon={NotebookPen} title="No notes yet">Select a verse and open the Notes tab to write one.</EmptyHint> : (
-            <div className="rounded-lg border border-hairline divide-y divide-hairline overflow-hidden">
+            <Card className="divide-y divide-hairline overflow-hidden">
               {notes.map((n) => <Row key={n.ref} refStr={n.ref} sub={n.text} onOpen={() => open(n.ref, 'notes')} onRemove={() => actions.deleteNote(n.ref)} removeLabel="Delete note" />)}
-            </div>
+            </Card>
           )}
         </TabsContent>
         <TabsContent value="bookmarks">
           {marks.length === 0 ? <EmptyHint icon={Bookmark} title="No saved verses">Use Save on any selected verse to bookmark it.</EmptyHint> : (
-            <div className="rounded-lg border border-hairline divide-y divide-hairline overflow-hidden">
+            <Card className="divide-y divide-hairline overflow-hidden">
               {marks.map((b) => <Row key={b.ref} refStr={b.ref} sub={`Saved ${new Date(b.created).toLocaleDateString()}`} onOpen={() => open(b.ref, 'precepts')} onRemove={() => actions.toggleBookmark(b.ref)} removeLabel="Remove bookmark" />)}
-            </div>
+            </Card>
           )}
         </TabsContent>
       </Tabs>
