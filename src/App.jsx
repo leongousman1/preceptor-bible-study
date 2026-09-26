@@ -40,18 +40,16 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
-    <StudyProvider>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route path="/" element={<Study />} />
-          <Route path="/library" element={<Library />} />
-          <Route path="/cross-references" element={<CrossRefIndex />} />
-          <Route path="/notes" element={<Notes />} />
-          <Route path="/settings" element={<Settings />} />
-        </Route>
-        <Route path="*" element={<PageNotFound />} />
-      </Routes>
-    </StudyProvider>
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<Study />} />
+        <Route path="/library" element={<Library />} />
+        <Route path="/cross-references" element={<CrossRefIndex />} />
+        <Route path="/notes" element={<Notes />} />
+        <Route path="/settings" element={<Settings />} />
+      </Route>
+      <Route path="*" element={<PageNotFound />} />
+    </Routes>
   );
 };
 
@@ -63,7 +61,9 @@ function App() {
       <QueryClientProvider client={queryClientInstance}>
         <Router>
           <ScrollToTop />
-          <AuthenticatedApp />
+          <StudyProvider>
+            <AuthenticatedApp />
+          </StudyProvider>
         </Router>
         <Toaster />
       </QueryClientProvider>
