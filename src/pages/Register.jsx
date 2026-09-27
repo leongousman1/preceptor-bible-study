@@ -10,6 +10,7 @@ import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { track } from "@/lib/telemetry";
 
 export default function Register() {
   const [email, setEmail] = useState("");
@@ -46,6 +47,7 @@ export default function Register() {
       if (result?.access_token) {
         base44.auth.setToken(result.access_token);
       }
+      await track("signup", {});
       window.location.href = safeReturnTo();
     } catch (err) {
       setError(err.message || "Invalid verification code");
@@ -68,6 +70,7 @@ export default function Register() {
   };
 
   const handleGoogle = () => {
+    sessionStorage.setItem("bp_pending_oauth", "signup");
     base44.auth.loginWithProvider("google", safeReturnTo());
   };
 

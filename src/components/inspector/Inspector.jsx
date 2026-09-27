@@ -2,6 +2,7 @@ import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useStudy } from '@/lib/StudyContext';
 import { verseRef } from '@/lib/bible';
+import { track } from '@/lib/telemetry';
 import { tabClass } from '@/components/ui/study';
 import SelectedVerseHeader from '@/components/inspector/SelectedVerseHeader';
 import PreceptsTab from '@/components/inspector/PreceptsTab';
@@ -15,7 +16,7 @@ export default function Inspector() {
   return (
     <div className="flex flex-col h-full min-h-0 w-full">
       <SelectedVerseHeader selRef={selRef} />
-      <Tabs value={inspectorTab} onValueChange={setInspectorTab} className="flex-1 flex flex-col min-h-0">
+      <Tabs value={inspectorTab} onValueChange={(v) => { setInspectorTab(v); if (v === 's12' && selRef) track('s12_viewed', { ref: selRef }); }} className="flex-1 flex flex-col min-h-0">
         <TabsList className="mx-4 mt-3 h-11 p-1 grid grid-cols-3 bg-canvas border border-hairline">
           <TabsTrigger value="precepts" className={tabClass}>Precepts</TabsTrigger>
           <TabsTrigger value="s12" className={tabClass}>S12 Context</TabsTrigger>

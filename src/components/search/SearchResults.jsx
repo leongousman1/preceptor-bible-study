@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { parseReference, formatRef, verseRef, startVerseRef } from '@/lib/bible';
 import { useStudy } from '@/lib/StudyContext';
 import { useCurated, useAllPrecepts } from '@/lib/useCurated';
 import { useChapter } from '@/lib/useChapter';
 import ResultGroup, { ResultRow } from '@/components/search/ResultGroup';
+import { track } from '@/lib/telemetry';
 
 export default function SearchResults({ query, onPick }) {
   const navigate = useNavigate();
@@ -15,7 +16,12 @@ export default function SearchResults({ query, onPick }) {
   const { data } = useChapter(book, chapter);
   const q = query.trim();
   const ql = q.toLowerCase();
-  const go = (fn, path = '/') => { fn(); navigate(path); onPick?.(); };
+  const go = (fn, path = '/', meta = {}) => { if (meta.type) track('search_result_selected', { result_type: meta.type, ref: meta.ref ?? null, subject_id: meta.subject_id ?? null }); fn(); navigate(path); onPick?.(); };
+
+  useEffect(() => {
+    const total = (ref ? 1 : 0) + subj.length + prec.length + notes.length + verses.length;
+    track('search_performed', { result_count: total });
+  }, []);
 
   const ref = parseReference(q);
   const refStr = ref?.verse ? verseRef(ref.book, ref.chapter, ref.verse) : null;
@@ -34,41 +40,41 @@ export default function SearchResults({ query, onPick }) {
               <div className="font-display text-lg text-gold mb-2">{formatRef(ref)}</div>
               <div className="flex flex-wrap gap-2">
                 {state.trail && (
-                  <button onClick={() => go(() => actions.continueTo(refStr, 'search'))} className="h-10 px-3 rounded-lg bg-gold text-canvas text-sm font-semibold">
+                  <button onClick={() => go(() => actions.continueTo(refStr, 'search'), '/', { type: 'scripture', ref: refStr })} className="h-10 px-3 rounded-lg bg-gold text-canvas text-sm font-semibold">
                     Continue current study
                   </button>
                 )}
-                <button onClick={() => go(() => actions.startStudy(refStr, { cause: 'search' }))} className="h-10 px-3 rounded-lg border border-hairline hover:bg-surface-hover text-sm">
+                <button onClick={() => go(() => actions.startStudy(refStr, { cause: 'search' }), '/', { type: 'scripture', ref: refStr })} className="h-10 px-3 rounded-lg border border-hairline hover:bg-surface-hover text-sm">
                   Start new study here
                 </button>
               </div>
             </div>
           ) : (
-            <ResultRow title={formatRef(ref)} meta="Open chapter" onClick={() => go(() => actions.goToChapter(ref.book, ref.chapter))} />
+            <ResultRow title={formatRef(ref)} meta="Open chapter" onClick={() => go(() => actions.goToChapter(ref.book, ref.chapter), '/', { type: 'scripture', ref: formatRef(ref) })} />
           )}
         </ResultGroup>
       )}
       {subj.length > 0 && (
         <ResultGroup label="Subjects">
-          {subj.map((s) => <ResultRow key={s.id} title={s.title} meta={`Anchor · ${s.anchor_ref}`} onClick={() => go(() => {}, `/library?s=${s.slug}`)} />)}
+          {subj.map((s) => <ResultRow key={s.id} title={s.title} meta={`Anchor · ${s.anchor_ref}`} onClick={() => go(() => {}, `/library?s=${s.slug}`, { type: 'subject', subject_id: s.id })} />)}
         </ResultGroup>
       )}
       {prec.length > 0 && (
         <ResultGroup label="Precepts">
           {prec.map((p) => (
             <ResultRow key={p.id} title={`${p.source_ref} → ${p.target_ref}`} meta={p.provenance === 'personal' ? 'Personal precept' : 'Curated precept'}
-              onClick={() => { const r = parseReference(startVerseRef(p.source_ref)); go(() => actions.goToChapter(r.book, r.chapter, r.verse)); }} />
+              onClick={() => { const r = parseReference(startVerseRef(p.source_ref)); go(() => actions.goToChapter(r.book, r.chapter, r.verse), '/', { type: 'precept', ref: p.source_ref }); }} />
           ))}
         </ResultGroup>
       )}
       {verses.length > 0 && (
         <ResultGroup label={`In ${book} ${chapter}`}>
-          {verses.map((v) => <ResultRow key={v.verse} title={`${book} ${chapter}:${v.verse}`} meta={v.text} onClick={() => go(() => actions.goToChapter(book, chapter, v.verse))} />)}
+          {verses.map((v) => <ResultRow key={v.verse} title={`${book} ${chapter}:${v.verse}`} meta={v.text} onClick={() => go(() => actions.goToChapter(book, chapter, v.verse), '/', { type: 'verse', ref: verseRef(book, chapter, v.verse) })} />)}
         </ResultGroup>
       )}
       {notes.length > 0 && (
         <ResultGroup label="My notes">
-          {notes.map((n) => { const r = parseReference(n.ref); return <ResultRow key={n.ref} title={n.ref} meta={n.text} onClick={() => go(() => actions.goToChapter(r.book, r.chapter, r.verse))} />; })}
+          {notes.map((n) => { const r = parseReference(n.ref); return <ResultRow key={n.ref} title={n.ref} meta={n.text} onClick={() => go(() => actions.goToChapter(r.book, r.chapter, r.verse), '/', { type: 'note', ref: n.ref })} />; })}
         </ResultGroup>
       )}
       {nothing && <p className="px-4 py-3 text-sm text-ink-muted">No matches. Try a reference like “John 1:1”, a subject, or a phrase.</p>}

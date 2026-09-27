@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { AlertTriangle, RotateCw } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { useChapter } from '@/lib/useChapter';
 import { useAllPrecepts } from '@/lib/useCurated';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { verseRef } from '@/lib/bible';
+import { track } from '@/lib/telemetry';
 import ChapterHeader from '@/components/reader/ChapterHeader';
 import VerseLine from '@/components/reader/VerseLine';
 
@@ -28,6 +29,13 @@ export default function ScriptureCanvas() {
     const scroller = el?.closest('[data-scroll]');
     if (scroller) scroller.scrollTo({ top: el.offsetTop - scroller.clientHeight / 2 + el.offsetHeight / 2, behavior: 'smooth' });
   }, [data, book, chapter, verse, state.trail?.cursor]);
+
+  const firstLoad = useRef(true);
+  useEffect(() => {
+    if (!data) return;
+    if (firstLoad.current) { firstLoad.current = false; return; }
+    track('passage_opened', { ref: `${book} ${chapter}` });
+  }, [data, book, chapter]);
 
   return (
     <article className="px-4 md:px-12 pb-32 md:pb-16 max-w-3xl">

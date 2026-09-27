@@ -1,0 +1,68 @@
+{
+  "name": "TelemetryEvent",
+  "type": "object",
+  "properties": {
+    "event": {
+      "type": "string",
+      "description": "Event name, e.g. passage_opened"
+    },
+    "route": {
+      "type": "string",
+      "description": "App route at event time, e.g. /"
+    },
+    "ref": {
+      "type": "string",
+      "description": "Primary Scripture reference when relevant, e.g. John 1:1"
+    },
+    "from_ref": {
+      "type": "string",
+      "description": "Source ref for precept_followed / activation_reached"
+    },
+    "to_ref": {
+      "type": "string",
+      "description": "Target ref for precept_followed / activation_reached"
+    },
+    "subject_id": {
+      "type": "string"
+    },
+    "chain_id": {
+      "type": "string"
+    },
+    "result_type": {
+      "type": "string",
+      "description": "For search events: scripture|subject|precept|verse|note"
+    },
+    "result_count": {
+      "type": "number",
+      "description": "For search_performed: total results shown"
+    }
+  },
+  "required": [
+    "event"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

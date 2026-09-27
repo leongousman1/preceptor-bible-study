@@ -4,6 +4,7 @@ import { ChevronDown, Play } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { useCurated } from '@/lib/useCurated';
 import { Card, SectionLabel, GoldButton, OutlineButton } from '@/components/ui/study';
+import { track } from '@/lib/telemetry';
 
 export default function SubjectCard({ subject, open, onToggle }) {
   const { state, actions } = useStudy();
@@ -15,7 +16,7 @@ export default function SubjectCard({ subject, open, onToggle }) {
 
   return (
     <Card className={open ? 'border-gold/50' : ''}>
-      <button onClick={onToggle} className="w-full text-left p-5 flex items-start gap-4">
+      <button onClick={() => { if (!open) track('subject_opened', { subject_id: subject.id }); onToggle(); }} className="w-full text-left p-5 flex items-start gap-4">
         <div className="flex-1">
           <h2 className="font-display text-xl text-ink">{subject.title}</h2>
           <div className="text-sm text-ink-muted mt-1">Anchor · <span className="text-gold">{subject.anchor_ref}</span> · {own.length} chain{own.length === 1 ? '' : 's'}</div>

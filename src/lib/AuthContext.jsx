@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
+import { track } from '@/lib/telemetry';
 
 const AuthContext = createContext();
 
@@ -86,6 +87,13 @@ export const AuthProvider = ({ children }) => {
       setIsAuthenticated(true);
       setIsLoadingAuth(false);
       setAuthChecked(true);
+      // Fire a one-shot login/signup event for OAuth returns (flag set before the
+      // provider redirect). Consumed once, so reloads do not duplicate it.
+      const pendingOauth = sessionStorage.getItem('bp_pending_oauth');
+      if (pendingOauth) {
+        sessionStorage.removeItem('bp_pending_oauth');
+        track(pendingOauth === 'signup' ? 'signup' : 'login', {});
+      }
     } catch (error) {
       console.error('User auth check failed:', error);
       setIsLoadingAuth(false);

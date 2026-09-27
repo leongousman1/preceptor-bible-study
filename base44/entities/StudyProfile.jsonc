@@ -9,6 +9,11 @@
     "trail": {
       "type": "object",
       "description": "Active study trail (origin, steps, cursor, subjectId, chainId, lastCause)"
+    },
+    "activated": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the user has reached activation (first qualifying precept follow). Durable across reload/logout/login/device."
     }
   },
   "rls": {
@@ -21,5 +26,6 @@
     "delete": {
       "created_by_id": "{{user.id}}"
     }
-  }
+  },
+  "required": []
 }

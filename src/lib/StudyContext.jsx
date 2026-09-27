@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { parseReference } from '@/lib/bible';
+import { track } from '@/lib/telemetry';
 
 const DEFAULT = {
   reading: { book: 'John', chapter: 1, verse: null },
@@ -11,6 +12,7 @@ const DEFAULT = {
   bookmarks: {},
   personal: [],
   settings: { fontSize: 18 },
+  activated: false,
 };
 
 const place = (s, refStr) => {
@@ -45,6 +47,7 @@ export function StudyProvider({ children }) {
   const [inspectorTab, setInspectorTab] = useState('precepts');
 
   const profileId = useRef(null);
+  const activatedRef = useRef(false);
   const noteIds = useRef({});
   const bookmarkIds = useRef({});
   const noteQueues = useRef({});
@@ -88,8 +91,11 @@ export function StudyProvider({ children }) {
         const personalArr = personal.map((p) => ({ id: p.id, source_ref: p.source_ref, target_ref: p.target_ref, title: p.title, explanation: p.explanation, subject_id: p.subject_id, chain_id: p.chain_id, provenance: 'personal', status: p.status, created: ts(p.created_date) }));
         const trail = profile.trail || null;
         const fontSize = profile.font_size ?? 18;
+        const activated = profile.activated ?? false;
+        activatedRef.current = activated;
         const placed = trail ? place({ ...DEFAULT }, trail.steps[trail.cursor]?.ref || trail.origin) : DEFAULT;
-        setState({ ...DEFAULT, notes: notesMap, bookmarks: bookmarksMap, personal: personalArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
+        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, personal: personalArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
+        if (trail) track('study_resumed', { ref: trail.steps[trail.cursor]?.ref || trail.origin, subject_id: trail.subjectId, chain_id: trail.chainId });
       } catch (e) {
         console.error('Study hydration failed:', e);
       } finally {
@@ -121,26 +127,49 @@ export function StudyProvider({ children }) {
     return {
       goToChapter: (book, chapter, verse = null) => setState((s) => ({ ...s, reading: { book, chapter, verse }, selected: verse })),
       selectVerse: (verse) => setState((s) => ({ ...s, selected: verse })),
-      startStudy: (refStr, { subjectId = null, chainId = null, cause = 'new-study' } = {}) =>
-        setState((s) => { const trail = newTrail(refStr, cause, subjectId, chainId); scheduleProfileSave(); return place({ ...s, trail }, refStr); }),
-      continueTo: (refStr, cause = 'reference', ctx = {}) =>
+      startStudy: (refStr, { subjectId = null, chainId = null, cause = 'new-study' } = {}) => {
+        setState((s) => { const trail = newTrail(refStr, cause, subjectId, chainId); scheduleProfileSave(); return place({ ...s, trail }, refStr); });
+        track('chain_started', { ref: refStr, subject_id: subjectId, chain_id: chainId });
+      },
+      continueTo: (refStr, cause = 'reference', ctx = {}) => {
         setState((s) => {
           const trail = s.trail ? appendStep(s.trail, refStr, cause) : newTrail(refStr, cause, ctx.subjectId, ctx.chainId);
           scheduleProfileSave();
           return place({ ...s, trail }, refStr);
-        }),
-      followPrecept: (fromStr, toStr, { subjectId = null, chainId = null } = {}) =>
+        });
+        track('chain_continued', { ref: refStr, subject_id: ctx.subjectId, chain_id: ctx.chainId });
+      },
+      followPrecept: (fromStr, toStr, { subjectId = null, chainId = null } = {}) => {
         setState((s) => {
           let trail = s.trail || newTrail(fromStr, 'origin');
           if (!trail.steps.some((st) => st.ref === fromStr)) trail = appendStep(trail, fromStr, 'precept-source');
           trail = appendStep(trail, toStr, 'precept');
           trail = { ...trail, subjectId: trail.subjectId || subjectId, chainId: trail.chainId || chainId };
           scheduleProfileSave();
-          return place({ ...s, trail }, toStr);
-        }),
-      backOne: () => setState((s) => { if (!s.trail) return s; scheduleProfileSave(); return moveCursor(s, s.trail.cursor - 1, 'back-one'); }),
-      returnToOrigin: () => setState((s) => { scheduleProfileSave(); return moveCursor(s, 0, 'return-to-origin'); }),
-      jumpToStep: (i) => setState((s) => { scheduleProfileSave(); return moveCursor(s, i, 'trail-step'); }),
+          return place({ ...s, trail, activated: true }, toStr);
+        });
+        track('precept_followed', { from_ref: fromStr, to_ref: toStr, subject_id: subjectId, chain_id: chainId });
+        if (!activatedRef.current) {
+          activatedRef.current = true;
+          if (profileId.current) base44.entities.StudyProfile.update(profileId.current, { activated: true }).catch((e) => console.error('Activation persist failed:', e));
+          track('activation_reached', { from_ref: fromStr, to_ref: toStr, subject_id: subjectId, chain_id: chainId });
+        }
+      },
+      backOne: () => {
+        const target = stateRef.current.trail?.steps[stateRef.current.trail.cursor - 1]?.ref || null;
+        setState((s) => { if (!s.trail) return s; scheduleProfileSave(); return moveCursor(s, s.trail.cursor - 1, 'back-one'); });
+        if (target) track('back_one', { ref: target });
+      },
+      returnToOrigin: () => {
+        const origin = stateRef.current.trail?.origin || null;
+        setState((s) => { scheduleProfileSave(); return moveCursor(s, 0, 'return-to-origin'); });
+        if (origin) track('return_to_origin', { ref: origin, subject_id: stateRef.current.trail?.subjectId, chain_id: stateRef.current.trail?.chainId });
+      },
+      jumpToStep: (i) => {
+        const ref = stateRef.current.trail?.steps[i]?.ref || null;
+        setState((s) => { scheduleProfileSave(); return moveCursor(s, i, 'trail-step'); });
+        if (ref) track('chain_continued', { ref, subject_id: stateRef.current.trail?.subjectId, chain_id: stateRef.current.trail?.chainId });
+      },
       clearTrail: () => setState((s) => { scheduleProfileSave(); return { ...s, trail: null }; }),
       saveNote: (refStr, text) => {
         enqueue(noteQueues, refStr, async () => {
@@ -152,6 +181,7 @@ export function StudyProvider({ children }) {
             const rec = await base44.entities.StudyNote.create({ ref: refStr, text });
             noteIds.current[refStr] = rec.id;
             setState((s) => ({ ...s, notes: { ...s.notes, [refStr]: { id: rec.id, ref: refStr, text, created: ts(rec.created_date), updated: ts(rec.updated_date) } } }));
+            track('note_created', { ref: refStr });
           }
         });
       },
@@ -173,6 +203,7 @@ export function StudyProvider({ children }) {
             const rec = await base44.entities.StudyBookmark.create({ ref: refStr });
             bookmarkIds.current[refStr] = rec.id;
             setState((s) => ({ ...s, bookmarks: { ...s.bookmarks, [refStr]: { id: rec.id, ref: refStr, created: ts(rec.created_date) } } }));
+            track('bookmark_created', { ref: refStr });
           }
         });
       },
