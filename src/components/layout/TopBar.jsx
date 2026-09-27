@@ -4,6 +4,7 @@ import MobileMenu from '@/components/layout/MobileMenu';
 import ChapterPicker from '@/components/layout/ChapterPicker';
 import TranslationSelect from '@/components/layout/TranslationSelect';
 import SearchBox from '@/components/search/SearchBox';
+import FeedbackDialog from '@/components/feedback/FeedbackDialog';
 
 export default function TopBar() {
   return (
@@ -22,6 +23,7 @@ export default function TopBar() {
       <div className="hidden md:block flex-1 max-w-md ml-auto">
         <SearchBox />
       </div>
+      <FeedbackDialog />
     </header>
   );
 }

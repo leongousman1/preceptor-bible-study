@@ -4,7 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import PageShell from '@/components/PageShell';
 import { Card, SectionLabel, OutlineButton, Chip } from '@/components/ui/study';
-import { Check, Trash2 } from 'lucide-react';
+import { Check, Trash2, Star } from 'lucide-react';
 
 export default function AdminFeedback() {
   const { user } = useAuth();
@@ -50,10 +50,14 @@ export default function AdminFeedback() {
               <div className="flex flex-wrap items-center gap-2">
                 <Chip tone={f.status === 'new' ? 'personal' : 'muted'}>{f.status === 'new' ? 'New' : 'Seen'}</Chip>
                 <Chip tone="muted">{f.category}</Chip>
-                {f.ref && <span className="font-display text-gold text-sm">{f.ref}</span>}
-                <span className="text-xs text-ink-muted ml-auto">{f.created_by ? `${f.created_by} · ` : ''}{new Date(f.created_date).toLocaleString()}</span>
+                {f.rating ? (
+                  <span className="text-gold text-sm flex items-center gap-0.5"><Star className="w-3.5 h-3.5 fill-current" />{f.rating}</span>
+                ) : null}
+                {f.scripture_ref && <span className="font-display text-gold text-sm">{f.scripture_ref}</span>}
+                <span className="text-xs text-ink-muted ml-auto">{new Date(f.created_date).toLocaleString()}</span>
               </div>
               <p className="font-body text-ink whitespace-pre-wrap">{f.message}</p>
+              <p className="text-xs text-ink-muted">From <span title={f.created_by_id}>{f.created_by_id ? `…${f.created_by_id.slice(-8)}` : 'unknown'}</span> · page <span className="text-ink">{f.page_path || '—'}</span></p>
               <div className="flex gap-2 pt-1">
                 <OutlineButton onClick={() => toggleStatus(f.id, f.status === 'new' ? 'seen' : 'new')} className="h-9 text-sm gap-1">
                   <Check className="w-4 h-4" /> {f.status === 'new' ? 'Mark seen' : 'Mark new'}

@@ -5,19 +5,28 @@
     "category": {
       "type": "string",
       "enum": [
-        "general",
         "bug",
         "feature",
-        "study"
+        "general"
       ],
       "default": "general"
     },
     "message": {
       "type": "string"
     },
-    "ref": {
+    "rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Optional 1-5 rating"
+    },
+    "page_path": {
       "type": "string",
-      "description": "Optional scripture reference context, e.g. John 1:1"
+      "description": "Auto-captured route path at submission, e.g. / or /settings"
+    },
+    "scripture_ref": {
+      "type": "string",
+      "description": "Auto-captured selected verse ref when submitted from the Reader, e.g. John 1:1"
     },
     "status": {
       "type": "string",
