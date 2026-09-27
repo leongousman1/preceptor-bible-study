@@ -32,9 +32,9 @@ export default function BookChapterGrid({ onDone }) {
   }
   return (
     <div className="space-y-5">
-      {['OT', 'NT'].map((t) => (
+      {['OT', 'AP', 'NT'].map((t) => (
         <div key={t}>
-          <div className="text-[12px] uppercase tracking-[0.18em] text-ink-muted mb-2">{t === 'OT' ? 'Old Testament' : 'New Testament'}</div>
+          <div className="text-[12px] uppercase tracking-[0.18em] text-ink-muted mb-2">{t === 'OT' ? 'Old Testament' : t === 'NT' ? 'New Testament' : 'Apocrypha'}</div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-1">
             {BOOKS.filter((b) => b.testament === t).map((b) => (
               <button key={b.name} onClick={() => setBook(b)} className="h-10 px-2 rounded-lg text-left text-sm hover:bg-surface-hover hover:text-gold truncate">
