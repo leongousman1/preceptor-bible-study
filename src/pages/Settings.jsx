@@ -3,10 +3,17 @@ import { Slider } from '@/components/ui/slider';
 import { useStudy } from '@/lib/StudyContext';
 import PageShell from '@/components/PageShell';
 import { Card, SectionLabel, OutlineButton } from '@/components/ui/study';
+import { MessageSquare, Inbox } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import FeedbackForm from '@/components/feedback/FeedbackForm';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function Settings() {
   const { state, actions } = useStudy();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const size = state.settings.fontSize;
+  const isAdmin = user?.role === 'admin';
 
   return (
     <PageShell eyebrow="Settings" title="Reading & Study">
@@ -32,6 +39,23 @@ export default function Settings() {
           <p>Curated precepts and S12 mappings come from the approved test fixture; unmapped passages are never given a made-up stage.</p>
           <p>Your notes, bookmarks, personal precepts, and study trail are saved to your account and follow you across devices.</p>
         </Card>
+        <Card className="p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <MessageSquare className="w-4 h-4 text-gold" />
+            <SectionLabel>Share feedback</SectionLabel>
+          </div>
+          <FeedbackForm />
+        </Card>
+        {isAdmin && (
+          <Card className="p-5 flex items-center gap-3">
+            <Inbox className="w-4 h-4 text-gold" />
+            <div className="flex-1">
+              <SectionLabel>Admin</SectionLabel>
+              <p className="text-sm text-ink mt-1">Review feedback submitted by users.</p>
+            </div>
+            <OutlineButton onClick={() => navigate('/admin/feedback')}>Open inbox</OutlineButton>
+          </Card>
+        )}
       </div>
     </PageShell>
   );

@@ -1,0 +1,59 @@
+{
+  "name": "Feedback",
+  "type": "object",
+  "properties": {
+    "category": {
+      "type": "string",
+      "enum": [
+        "general",
+        "bug",
+        "feature",
+        "study"
+      ],
+      "default": "general"
+    },
+    "message": {
+      "type": "string"
+    },
+    "ref": {
+      "type": "string",
+      "description": "Optional scripture reference context, e.g. John 1:1"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "new",
+        "seen"
+      ],
+      "default": "new"
+    }
+  },
+  "required": [
+    "message"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
