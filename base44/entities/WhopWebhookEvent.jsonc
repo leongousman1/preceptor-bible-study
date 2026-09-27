@@ -1,0 +1,50 @@
+{
+  "name": "WhopWebhookEvent",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "description": "Whop event/message id (envelope.id). Unique per event; drives idempotency."
+    },
+    "event_type": {
+      "type": "string"
+    },
+    "membership_id": {
+      "type": "string"
+    },
+    "applied": {
+      "type": "boolean",
+      "default": true,
+      "description": "False when the event was skipped (stale/out-of-order) or was a non-membership event."
+    },
+    "processed_at": {
+      "type": "number",
+      "description": "Unix ms when the event was processed"
+    }
+  },
+  "required": [
+    "event_id"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

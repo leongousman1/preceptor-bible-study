@@ -1,0 +1,83 @@
+{
+  "name": "WhopEntitlement",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "Base44 user ID, linked via email reconciliation. Null until the Base44 account exists."
+    },
+    "whop_user_id": {
+      "type": "string",
+      "description": "Whop user ID"
+    },
+    "whop_membership_id": {
+      "type": "string",
+      "description": "Whop membership ID (durable key controlling the relationship)"
+    },
+    "whop_product_id": {
+      "type": "string"
+    },
+    "whop_plan_id": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string",
+      "description": "Email from Whop. Used ONLY for initial reconciliation; durable provider IDs control after linking."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "inactive",
+      "description": "Trusted server-controlled entitlement status. Only the webhook (service role) may write this."
+    },
+    "cancel_at_period_end": {
+      "type": "boolean",
+      "default": false,
+      "description": "Scheduled cancellation flag. Does not revoke access while status remains active."
+    },
+    "latest_event_id": {
+      "type": "string",
+      "description": "Whop event/message id of the latest applied event"
+    },
+    "latest_event_ts": {
+      "type": "number",
+      "description": "Unix ms of the latest applied Whop event. Used for out-of-order protection."
+    }
+  },
+  "required": [
+    "whop_membership_id",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

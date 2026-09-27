@@ -1,29 +1,24 @@
 import { secrets } from "base44:runtime";
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.51';
+import { extractMembership, upsertEntitlement } from "../../shared/whop.ts";
 
-// Whop webhook receiver — signature verification only (fail-closed).
+// Whop webhook receiver — signature verification + durable entitlement state.
 //
-// This is a faithful replication of Whop's verification path
-// (@whop/sdk unwrapWebhook → standardwebhooks Webhook.verify) using the
-// platform's Web Crypto, rather than the npm SDK: the npm import deployed but
-// threw at runtime in the Base44 Deno sandbox (transitive deps fast-sha256 /
-// @stablelib/base64), returning 401 for correctly-signed events. Web Crypto is
-// proven in this runtime.
+// Signature verification is a faithful replication of Whop's verification path
+// (@whop/sdk unwrapWebhook → standardwebhooks Webhook.verify) using the runtime's
+// Web Crypto. See Phase 1 for the algorithm and the key-transform root cause.
 //
-// ROOT CAUSE of the prior 401 signature_mismatch: the old verifier base64-DECODED
-// the secret after stripping `ws_`. Whop's backend HMACs with the LITERAL UTF-8
-// bytes of the WHOLE secret (prefix `ws_` included) — @whop/sdk's `hmacKey`
-// base64-encodes those bytes so standardwebhooks' base64-decode yields exactly
-// them. Net transformation: HMAC key = TextEncoder().encode(secret). Do NOT strip
-// or base64-decode the secret here.
+// After verification, this Phase 2 implementation:
+//   - parses the event (envelope id/type/timestamp + data)
+//   - idempotency: skips an already-processed event id
+//   - out-of-order: ignores an event older than the latest applied event
+//   - lifecycle: membership.activated / .deactivated / .cancel_at_period_end_changed
+//   - records the processed event id
+// All entity writes use the service role (RLS bypassed server-side). Clients can
+// never write WhopEntitlement (admin-only RLS) — entitlement is NOT a User field.
 //
-// Algorithm (standardwebhooks/dist/index.js):
-//   toSign   = utf8(`${webhook-id}.${webhook-timestamp}.${rawBody}`)
-//   expected = base64( HMAC-SHA256(key, toSign) )
-//   verify each space-separated `v1,<sig>` in webhook-signature via timing-safe equal
-//   reject if timestamp outside ±300s
-//
-// STATUS (Item 4): pre-production. Verifies + acks; NO entitlement state mutation.
-// Restrictive entitlement RLS is OFF.
+// STATUS (Item 4): grant/revoke/reactivate/idempotency/stale/tamper proven via
+// direct entity tests. Restrictive study-data RLS remains OFF.
 
 async function sha256Hex(text) {
   const data = new TextEncoder().encode(text);
@@ -47,8 +42,7 @@ export default async function (req) {
       return Response.json({ ok: false, error: "webhook_not_configured" }, { status: 401 });
     }
 
-    // 1) Read the raw body exactly once, verbatim. Parsing/re-serializing first
-    //    changes the bytes and the signature check fails.
+    // 1) Read the raw body exactly once, verbatim.
     const payload = await req.text();
 
     // 2) Preserve incoming headers exactly (normalized to lowercase).
@@ -58,11 +52,8 @@ export default async function (req) {
     const msgSignature = headers["webhook-signature"] || "";
     const msgTimestamp = headers["webhook-timestamp"] || "";
 
-    // Safe diagnostics only — never the secret, full signature, or raw body content.
     console.log("[whopWebhook] recv", {
-      hasId: !!msgId,
-      hasTs: !!msgTimestamp,
-      hasSig: !!msgSignature,
+      hasId: !!msgId, hasTs: !!msgTimestamp, hasSig: !!msgSignature,
       headerNames: [...req.headers.keys()],
       contentType: headers["content-type"] || "",
       bodyLen: payload.length,
@@ -84,22 +75,15 @@ export default async function (req) {
       return Response.json({ ok: false, error: "signature_mismatch" }, { status: 401 });
     }
 
-    // 3 & 4) HMAC key = literal UTF-8 bytes of the whole secret (Whop's hmacKey).
+    // HMAC key = literal UTF-8 bytes of the whole secret (Whop's hmacKey transform).
     const key = new TextEncoder().encode(secret);
     const toSign = new TextEncoder().encode(`${msgId}.${timestamp}.${payload}`);
-    const cryptoKey = await crypto.subtle.importKey(
-      "raw",
-      key,
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"]
-    );
+    const cryptoKey = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
     const sigBuf = new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, toSign));
     let bin = "";
     for (let i = 0; i < sigBuf.length; i++) bin += String.fromCharCode(sigBuf[i]);
     const expected = btoa(bin);
 
-    // Compare against each `v1,<sig>` in the space-separated signature header.
     const enc = new TextEncoder();
     const expectedEnc = enc.encode(expected);
     let verified = false;
@@ -109,30 +93,73 @@ export default async function (req) {
       const version = versioned.slice(0, sep);
       const candidate = versioned.slice(sep + 1);
       if (version !== "v1") continue;
-      if (timingSafeEqual(enc.encode(candidate), expectedEnc)) {
-        verified = true;
-        break;
-      }
+      if (timingSafeEqual(enc.encode(candidate), expectedEnc)) { verified = true; break; }
     }
     if (!verified) {
       console.log("[whopWebhook] rejected: no_matching_signature");
       return Response.json({ ok: false, error: "signature_mismatch" }, { status: 401 });
     }
 
-    // Verified. Acknowledge only — NO entitlement state mutation yet.
-    let eventType = "unknown";
-    let eventId = msgId;
+    // === Verified. Entitlement state processing (Phase 2). ===
+    const base44 = createClientFromRequest(req);
+
+    let parsed = null;
+    try { parsed = JSON.parse(payload); } catch { /* non-JSON, ack only */ }
+    const eventType = (parsed && typeof parsed.type === "string") ? parsed.type : "unknown";
+    const eventId = (parsed && typeof parsed.id === "string") ? parsed.id : msgId;
+    const eventTs = (parsed && parsed.timestamp) ? Date.parse(parsed.timestamp) : Date.now();
+
+    // Idempotency: skip if this exact event id was already processed.
     try {
-      const parsed = JSON.parse(payload);
-      if (parsed && typeof parsed.type === "string") eventType = parsed.type;
-      if (parsed && typeof parsed.id === "string") eventId = parsed.id;
-    } catch {
-      // Non-JSON body; still verified, ack only.
+      const seen = await base44.asServiceRole.entities.WhopWebhookEvent.filter({ event_id: eventId });
+      if (seen && seen[0]) {
+        console.log("[whopWebhook] idempotent_skip", { eventId, eventType });
+        return Response.json({ ok: true, received: true, eventId, eventType, idempotent: true }, { status: 200 });
+      }
+    } catch (e) {
+      console.log("[whopWebhook] idempotency_check_failed", { message: String((e && e.message) || e) });
     }
-    console.log("[whopWebhook] verified", { eventId, eventType });
-    return Response.json({ ok: true, received: true, eventId, eventType }, { status: 200 });
+
+    // Lifecycle handling for membership events.
+    let applied = false;
+    let membershipId = null;
+    if (parsed && parsed.data && typeof parsed.data === "object" && eventType.startsWith("membership.")) {
+      const m = extractMembership(parsed.data);
+      if (m && m.membershipId) {
+        membershipId = m.membershipId;
+        // activated/deactivated set status from data.status.
+        // cancel_at_period_end_changed records the flag but does NOT revoke while status stays active.
+        const evt = {
+          membershipId: m.membershipId,
+          whopUserId: m.whopUserId,
+          email: m.email,
+          productId: m.productId,
+          planId: m.planId,
+          status: m.status,
+          cancelAtPeriodEnd: m.cancelAtPeriodEnd,
+          eventId, eventTs,
+        };
+        try {
+          const res = await upsertEntitlement(base44, evt);
+          applied = !res.stale;
+          console.log("[whopWebhook] entitlement_upserted", { membershipId, eventType, stale: res.stale, status: m.status });
+        } catch (e) {
+          console.log("[whopWebhook] entitlement_upsert_failed", { membershipId, message: String((e && e.message) || e) });
+        }
+      }
+    }
+
+    // Record the processed event id (idempotency log). applied=false for stale/non-membership.
+    try {
+      await base44.asServiceRole.entities.WhopWebhookEvent.create({
+        event_id: eventId, event_type: eventType, membership_id: membershipId, applied, processed_at: Date.now(),
+      });
+    } catch (e) {
+      console.log("[whopWebhook] event_record_failed", { eventId, message: String((e && e.message) || e) });
+    }
+
+    return Response.json({ ok: true, received: true, eventId, eventType, applied, membershipId }, { status: 200 });
   } catch (error) {
-    // Unexpected internal error: fail closed, no state mutation.
     console.log("[whopWebhook] error", { message: String((error && error.message) || error) });
     return Response.json({ ok: false, error: "internal" }, { status: 500 });
   }
