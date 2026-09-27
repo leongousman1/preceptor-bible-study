@@ -40,8 +40,8 @@ export default function AddPreceptForm({ sourceRef }) {
   return (
     <form onSubmit={submit} className="rounded-lg border border-hairline bg-canvas p-4 space-y-3">
       <div className="text-[12px] uppercase tracking-[0.16em] text-ink-muted">New precept from <span className="text-gold">{sourceRef}</span></div>
-      <input value={target} onChange={(e) => { setTarget(e.target.value); setError(''); }} placeholder="Supporting verse, e.g. Isaiah 44:6" className={`${FIELD} h-11`} autoFocus />
-      <textarea value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder="Why these connect (optional)" rows={3} className={`${FIELD} py-2`} />
+      <input value={target} onChange={(e) => { setTarget(e.target.value); setError(''); }} placeholder="Supporting verse, e.g. Isaiah 44:6" aria-label="Supporting verse" className={`${FIELD} h-11`} autoFocus />
+      <textarea value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder="Why these connect (optional)" rows={3} aria-label="Explanation" className={`${FIELD} py-2`} />
       <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} className={`${FIELD} h-11`} aria-label="Subject">
         <option value="">No subject</option>
         {subjects.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}

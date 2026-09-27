@@ -19,7 +19,7 @@ export default function CrossRefIndex() {
 
   return (
     <PageShell eyebrow="Cross-Ref Index" title="Precepts" intro="Every Scripture-to-Scripture relationship, curated and personal.">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by reference or explanation…"
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by reference or explanation…" aria-label="Filter precepts"
         className="w-full h-12 px-4 mb-6 rounded-lg bg-surface border border-hairline text-base text-ink placeholder:text-ink-muted focus:outline-none focus:border-gold" />
       {isLoading && <div className="h-24 rounded-lg bg-surface animate-pulse" />}
       {!isLoading && list.length === 0 && <p className="text-ink-muted">No precepts found.</p>}

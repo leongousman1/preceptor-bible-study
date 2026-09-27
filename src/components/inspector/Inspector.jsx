@@ -2,12 +2,11 @@ import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useStudy } from '@/lib/StudyContext';
 import { verseRef } from '@/lib/bible';
+import { tabClass } from '@/components/ui/study';
 import SelectedVerseHeader from '@/components/inspector/SelectedVerseHeader';
 import PreceptsTab from '@/components/inspector/PreceptsTab';
 import S12Tab from '@/components/inspector/S12Tab';
 import NotesTab from '@/components/inspector/NotesTab';
-
-const TAB = 'h-9 text-[12px] uppercase tracking-[0.12em] text-ink-muted data-[state=active]:bg-gold-muted data-[state=active]:text-gold data-[state=active]:shadow-none';
 
 export default function Inspector() {
   const { state, inspectorTab, setInspectorTab } = useStudy();
@@ -18,9 +17,9 @@ export default function Inspector() {
       <SelectedVerseHeader selRef={selRef} />
       <Tabs value={inspectorTab} onValueChange={setInspectorTab} className="flex-1 flex flex-col min-h-0">
         <TabsList className="mx-4 mt-3 h-11 p-1 grid grid-cols-3 bg-canvas border border-hairline">
-          <TabsTrigger value="precepts" className={TAB}>Precepts</TabsTrigger>
-          <TabsTrigger value="s12" className={TAB}>S12 Context</TabsTrigger>
-          <TabsTrigger value="notes" className={TAB}>Notes</TabsTrigger>
+          <TabsTrigger value="precepts" className={tabClass}>Precepts</TabsTrigger>
+          <TabsTrigger value="s12" className={tabClass}>S12 Context</TabsTrigger>
+          <TabsTrigger value="notes" className={tabClass}>Notes</TabsTrigger>
         </TabsList>
         <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
           <TabsContent value="precepts" className="mt-0"><PreceptsTab selRef={selRef} /></TabsContent>

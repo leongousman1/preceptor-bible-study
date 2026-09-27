@@ -15,7 +15,7 @@ export default function Library() {
     <PageShell eyebrow="Library" title="Subjects" intro="Enter Scripture through a doctrine or theme. Beginning a subject sets its anchor as your study origin.">
       <div className="relative mb-6">
         <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subjects or aliases…"
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subjects or aliases…" aria-label="Search subjects"
           className="w-full h-12 pl-10 pr-3 rounded-lg bg-surface border border-hairline text-base text-ink placeholder:text-ink-muted focus:outline-none focus:border-gold" />
       </div>
       {isLoading && <div className="h-24 rounded-lg bg-surface animate-pulse" />}

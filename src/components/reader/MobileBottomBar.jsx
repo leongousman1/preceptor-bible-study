@@ -27,7 +27,7 @@ export default function MobileBottomBar() {
         <DrawerContent className="bg-surface border-hairline text-ink h-[85vh]">
           <DrawerTitle className="sr-only">Search</DrawerTitle>
           <div className="p-4 border-b border-hairline">
-            <input value={q} onChange={(e) => setQ(e.target.value)} autoFocus placeholder="Verse, subject, or phrase…"
+            <input value={q} onChange={(e) => setQ(e.target.value)} autoFocus placeholder="Verse, subject, or phrase…" aria-label="Search"
               className="w-full h-12 px-4 rounded-lg bg-canvas border border-hairline text-base text-ink placeholder:text-ink-muted focus:outline-none focus:border-gold" />
           </div>
           <div className="flex-1 overflow-y-auto">
