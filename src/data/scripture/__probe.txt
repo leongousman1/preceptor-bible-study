@@ -1,1 +1,0 @@
-len=10091927 books=81 verses=36820
