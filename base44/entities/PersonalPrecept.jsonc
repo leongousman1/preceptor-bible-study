@@ -1,0 +1,49 @@
+{
+  "name": "PersonalPrecept",
+  "type": "object",
+  "properties": {
+    "source_ref": {
+      "type": "string",
+      "description": "Source Scripture reference"
+    },
+    "target_ref": {
+      "type": "string",
+      "description": "Supporting Scripture reference"
+    },
+    "title": {
+      "type": "string"
+    },
+    "explanation": {
+      "type": "string"
+    },
+    "subject_id": {
+      "type": "string"
+    },
+    "chain_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "retired"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "source_ref",
+    "target_ref"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

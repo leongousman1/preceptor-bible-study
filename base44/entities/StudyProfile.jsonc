@@ -1,0 +1,25 @@
+{
+  "name": "StudyProfile",
+  "type": "object",
+  "properties": {
+    "font_size": {
+      "type": "number",
+      "default": 18
+    },
+    "trail": {
+      "type": "object",
+      "description": "Active study trail (origin, steps, cursor, subjectId, chainId, lastCause)"
+    }
+  },
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

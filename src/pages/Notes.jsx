@@ -28,7 +28,7 @@ export default function Notes() {
   const open = (ref, tab) => { const r = parseReference(ref); actions.goToChapter(r.book, r.chapter, r.verse); setInspectorTab(tab); navigate('/'); };
 
   return (
-    <PageShell eyebrow="Personal study" title="Notes & Bookmarks" intro="Private to you, saved on this device.">
+    <PageShell eyebrow="Personal study" title="Notes & Bookmarks" intro="Private to you, saved to your account.">
       <Tabs defaultValue="notes">
         <TabsList className="h-11 p-1 bg-surface border border-hairline mb-5">
           <TabsTrigger value="notes" className={tabClass}>My notes ({notes.length})</TabsTrigger>

@@ -30,7 +30,7 @@ export default function Settings() {
           <SectionLabel>Content</SectionLabel>
           <p>Scripture text: King James Version (public domain). Other translations appear once licensed.</p>
           <p>Curated precepts and S12 mappings come from the approved test fixture; unmapped passages are never given a made-up stage.</p>
-          <p>Your notes, bookmarks, personal precepts, and study trail are stored privately on this device.</p>
+          <p>Your notes, bookmarks, personal precepts, and study trail are saved to your account and follow you across devices.</p>
         </Card>
       </div>
     </PageShell>

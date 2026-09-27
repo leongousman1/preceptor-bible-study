@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { parseReference } from '@/lib/bible';
 
-const KEY = 'bible-preceptor-study-v1';
 const DEFAULT = {
   reading: { book: 'John', chapter: 1, verse: null },
   selected: null,
@@ -12,24 +13,14 @@ const DEFAULT = {
   settings: { fontSize: 18 },
 };
 
-function load() {
-  try {
-    return { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-  } catch {
-    return DEFAULT;
-  }
-}
-
-const StudyContext = createContext(null);
-
 const place = (s, refStr) => {
   const r = parseReference(refStr);
+  if (!r) return s;
   return { ...s, reading: { book: r.book, chapter: r.chapter, verse: r.verse }, selected: r.verse };
 };
 const newTrail = (refStr, cause, subjectId = null, chainId = null) => ({
   origin: refStr, steps: [{ ref: refStr, cause, at: Date.now() }], cursor: 0, subjectId, chainId, lastCause: cause,
 });
-// Meaningful step: reuse an existing recorded step, otherwise append.
 const appendStep = (trail, refStr, cause) => {
   const idx = trail.steps.findIndex((st) => st.ref === refStr);
   if (idx >= 0) return { ...trail, cursor: idx, lastCause: cause };
@@ -42,66 +33,183 @@ const moveCursor = (s, cursor, cause) => {
   return place({ ...s, trail }, trail.steps[cursor].ref);
 };
 
+const ts = (d) => (d ? Date.parse(d) || Date.now() : Date.now());
+
+const StudyContext = createContext(null);
+
 export function StudyProvider({ children }) {
-  const [state, setState] = useState(load);
+  const { user } = useAuth();
+  const [state, setState] = useState(DEFAULT);
+  const [hydrating, setHydrating] = useState(true);
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState('precepts');
 
-  useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  }, [state]);
+  const profileId = useRef(null);
+  const noteIds = useRef({});
+  const bookmarkIds = useRef({});
+  const noteQueues = useRef({});
+  const bookmarkQueues = useRef({});
+  const preceptCreating = useRef(new Set());
+  const stateRef = useRef(state);
+  const profileTimer = useRef(null);
 
-  const actions = useMemo(() => ({
-    goToChapter: (book, chapter, verse = null) => setState((s) => ({ ...s, reading: { book, chapter, verse }, selected: verse })),
-    selectVerse: (verse) => setState((s) => ({ ...s, selected: verse })),
-    startStudy: (refStr, { subjectId = null, chainId = null, cause = 'new-study' } = {}) =>
-      setState((s) => place({ ...s, trail: newTrail(refStr, cause, subjectId, chainId) }, refStr)),
-    continueTo: (refStr, cause = 'reference', ctx = {}) =>
-      setState((s) => {
-        const trail = s.trail ? appendStep(s.trail, refStr, cause) : newTrail(refStr, cause, ctx.subjectId, ctx.chainId);
-        return place({ ...s, trail }, refStr);
-      }),
-    followPrecept: (fromStr, toStr, { subjectId = null, chainId = null } = {}) =>
-      setState((s) => {
-        let trail = s.trail || newTrail(fromStr, 'origin');
-        if (!trail.steps.some((st) => st.ref === fromStr)) trail = appendStep(trail, fromStr, 'precept-source');
-        trail = appendStep(trail, toStr, 'precept');
-        trail = { ...trail, subjectId: trail.subjectId || subjectId, chainId: trail.chainId || chainId };
-        return place({ ...s, trail }, toStr);
-      }),
-    backOne: () => setState((s) => (s.trail ? moveCursor(s, s.trail.cursor - 1, 'back-one') : s)),
-    returnToOrigin: () => setState((s) => moveCursor(s, 0, 'return-to-origin')),
-    jumpToStep: (i) => setState((s) => moveCursor(s, i, 'trail-step')),
-    clearTrail: () => setState((s) => ({ ...s, trail: null })),
-    saveNote: (refStr, text) =>
-      setState((s) => ({
-        ...s,
-        notes: { ...s.notes, [refStr]: { ref: refStr, text, created: s.notes[refStr]?.created || Date.now(), updated: Date.now() } },
-      })),
-    deleteNote: (refStr) =>
-      setState((s) => {
-        const notes = { ...s.notes };
-        delete notes[refStr];
-        return { ...s, notes };
-      }),
-    toggleBookmark: (refStr) =>
-      setState((s) => {
-        const bookmarks = { ...s.bookmarks };
-        if (bookmarks[refStr]) delete bookmarks[refStr];
-        else bookmarks[refStr] = { ref: refStr, created: Date.now() };
-        return { ...s, bookmarks };
-      }),
-    addPrecept: (p) =>
-      setState((s) => {
-        if (s.personal.some((x) => x.source_ref === p.source_ref && x.target_ref === p.target_ref)) return s;
-        return { ...s, personal: [...s.personal, { ...p, id: `personal-${Date.now()}`, provenance: 'personal', created: Date.now() }] };
-      }),
-    deletePrecept: (id) => setState((s) => ({ ...s, personal: s.personal.filter((p) => p.id !== id) })),
-    setFontSize: (fontSize) => setState((s) => ({ ...s, settings: { ...s.settings, fontSize } })),
-  }), []);
+  useEffect(() => { stateRef.current = state; }, [state]);
+
+  // Hydrate account-scoped data on sign-in; clear on sign-out.
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id) {
+      setState(DEFAULT);
+      setHydrating(false);
+      profileId.current = null;
+      noteIds.current = {};
+      bookmarkIds.current = {};
+      return;
+    }
+    setHydrating(true);
+    (async () => {
+      try {
+        const E = base44.entities;
+        const [notes, bookmarks, personal, profiles] = await Promise.all([
+          E.StudyNote.list(),
+          E.StudyBookmark.list(),
+          E.PersonalPrecept.list(),
+          E.StudyProfile.list(),
+        ]);
+        if (cancelled) return;
+        let profile = profiles[0];
+        if (!profile) profile = await E.StudyProfile.create({ font_size: 18, trail: null });
+        if (cancelled) return;
+        profileId.current = profile.id;
+        noteIds.current = Object.fromEntries(notes.map((n) => [n.ref, n.id]));
+        bookmarkIds.current = Object.fromEntries(bookmarks.map((b) => [b.ref, b.id]));
+        const notesMap = Object.fromEntries(notes.map((n) => [n.ref, { id: n.id, ref: n.ref, text: n.text, created: ts(n.created_date), updated: ts(n.updated_date) }]));
+        const bookmarksMap = Object.fromEntries(bookmarks.map((b) => [b.ref, { id: b.id, ref: b.ref, created: ts(b.created_date) }]));
+        const personalArr = personal.map((p) => ({ id: p.id, source_ref: p.source_ref, target_ref: p.target_ref, title: p.title, explanation: p.explanation, subject_id: p.subject_id, chain_id: p.chain_id, provenance: 'personal', status: p.status, created: ts(p.created_date) }));
+        const trail = profile.trail || null;
+        const fontSize = profile.font_size ?? 18;
+        const placed = trail ? place({ ...DEFAULT }, trail.steps[trail.cursor]?.ref || trail.origin) : DEFAULT;
+        setState({ ...DEFAULT, notes: notesMap, bookmarks: bookmarksMap, personal: personalArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
+      } catch (e) {
+        console.error('Study hydration failed:', e);
+      } finally {
+        if (!cancelled) setHydrating(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [user?.id]);
+
+  const actions = useMemo(() => {
+    // Serial per-key queue: prevents create/update races on the same record.
+    const enqueue = (store, key, fn) => {
+      const q = store.current;
+      const run = async () => { try { await fn(); } catch (e) { console.error(e); } };
+      q[key] = (q[key] || Promise.resolve()).then(run);
+      return q[key];
+    };
+    // Debounced persist of trail + font_size to the user's profile record.
+    const scheduleProfileSave = () => {
+      clearTimeout(profileTimer.current);
+      profileTimer.current = setTimeout(() => {
+        if (!profileId.current) return;
+        const { trail, settings } = stateRef.current;
+        base44.entities.StudyProfile.update(profileId.current, { trail, font_size: settings.fontSize })
+          .catch((e) => console.error('Profile save failed:', e));
+      }, 700);
+    };
+
+    return {
+      goToChapter: (book, chapter, verse = null) => setState((s) => ({ ...s, reading: { book, chapter, verse }, selected: verse })),
+      selectVerse: (verse) => setState((s) => ({ ...s, selected: verse })),
+      startStudy: (refStr, { subjectId = null, chainId = null, cause = 'new-study' } = {}) =>
+        setState((s) => { const trail = newTrail(refStr, cause, subjectId, chainId); scheduleProfileSave(); return place({ ...s, trail }, refStr); }),
+      continueTo: (refStr, cause = 'reference', ctx = {}) =>
+        setState((s) => {
+          const trail = s.trail ? appendStep(s.trail, refStr, cause) : newTrail(refStr, cause, ctx.subjectId, ctx.chainId);
+          scheduleProfileSave();
+          return place({ ...s, trail }, refStr);
+        }),
+      followPrecept: (fromStr, toStr, { subjectId = null, chainId = null } = {}) =>
+        setState((s) => {
+          let trail = s.trail || newTrail(fromStr, 'origin');
+          if (!trail.steps.some((st) => st.ref === fromStr)) trail = appendStep(trail, fromStr, 'precept-source');
+          trail = appendStep(trail, toStr, 'precept');
+          trail = { ...trail, subjectId: trail.subjectId || subjectId, chainId: trail.chainId || chainId };
+          scheduleProfileSave();
+          return place({ ...s, trail }, toStr);
+        }),
+      backOne: () => setState((s) => { if (!s.trail) return s; scheduleProfileSave(); return moveCursor(s, s.trail.cursor - 1, 'back-one'); }),
+      returnToOrigin: () => setState((s) => { scheduleProfileSave(); return moveCursor(s, 0, 'return-to-origin'); }),
+      jumpToStep: (i) => setState((s) => { scheduleProfileSave(); return moveCursor(s, i, 'trail-step'); }),
+      clearTrail: () => setState((s) => { scheduleProfileSave(); return { ...s, trail: null }; }),
+      saveNote: (refStr, text) => {
+        enqueue(noteQueues, refStr, async () => {
+          const id = noteIds.current[refStr];
+          if (id) {
+            await base44.entities.StudyNote.update(id, { text });
+            setState((s) => ({ ...s, notes: { ...s.notes, [refStr]: { ...s.notes[refStr], text, updated: Date.now() } } }));
+          } else {
+            const rec = await base44.entities.StudyNote.create({ ref: refStr, text });
+            noteIds.current[refStr] = rec.id;
+            setState((s) => ({ ...s, notes: { ...s.notes, [refStr]: { id: rec.id, ref: refStr, text, created: ts(rec.created_date), updated: ts(rec.updated_date) } } }));
+          }
+        });
+      },
+      deleteNote: (refStr) => {
+        enqueue(noteQueues, refStr, async () => {
+          const id = noteIds.current[refStr];
+          if (id) { await base44.entities.StudyNote.delete(id); noteIds.current[refStr] = null; }
+          setState((s) => { const notes = { ...s.notes }; delete notes[refStr]; return { ...s, notes }; });
+        });
+      },
+      toggleBookmark: (refStr) => {
+        enqueue(bookmarkQueues, refStr, async () => {
+          const id = bookmarkIds.current[refStr];
+          if (id) {
+            await base44.entities.StudyBookmark.delete(id);
+            bookmarkIds.current[refStr] = null;
+            setState((s) => { const b = { ...s.bookmarks }; delete b[refStr]; return { ...s, bookmarks: b }; });
+          } else {
+            const rec = await base44.entities.StudyBookmark.create({ ref: refStr });
+            bookmarkIds.current[refStr] = rec.id;
+            setState((s) => ({ ...s, bookmarks: { ...s.bookmarks, [refStr]: { id: rec.id, ref: refStr, created: ts(rec.created_date) } } }));
+          }
+        });
+      },
+      addPrecept: (p) => {
+        const key = `${p.source_ref}|${p.target_ref}`;
+        if (preceptCreating.current.has(key)) return;
+        preceptCreating.current.add(key);
+        base44.entities.PersonalPrecept.create({
+          source_ref: p.source_ref, target_ref: p.target_ref, title: p.title || '',
+          explanation: p.explanation || '', subject_id: p.subject_id || null, chain_id: p.chain_id || null, status: 'active',
+        })
+          .then((rec) => {
+            preceptCreating.current.delete(key);
+            setState((s) => ({
+              ...s,
+              personal: [...s.personal, {
+                id: rec.id, source_ref: rec.source_ref, target_ref: rec.target_ref, title: rec.title,
+                explanation: rec.explanation, subject_id: rec.subject_id, chain_id: rec.chain_id,
+                provenance: 'personal', status: rec.status, created: ts(rec.created_date),
+              }],
+            }));
+          })
+          .catch((e) => { preceptCreating.current.delete(key); console.error('Precept create failed:', e); });
+      },
+      deletePrecept: (id) => {
+        setState((s) => ({ ...s, personal: s.personal.filter((p) => p.id !== id) }));
+        base44.entities.PersonalPrecept.delete(id).catch((e) => console.error('Precept delete failed:', e));
+      },
+      setFontSize: (fontSize) => {
+        setState((s) => ({ ...s, settings: { ...s.settings, fontSize } }));
+        scheduleProfileSave();
+      },
+    };
+  }, []);
 
   return (
-    <StudyContext.Provider value={{ state, actions, insightsOpen, setInsightsOpen, inspectorTab, setInspectorTab }}>
+    <StudyContext.Provider value={{ state, actions, insightsOpen, setInsightsOpen, inspectorTab, setInspectorTab, hydrating }}>
       {children}
     </StudyContext.Provider>
   );
