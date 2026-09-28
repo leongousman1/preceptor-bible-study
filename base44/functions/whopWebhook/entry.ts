@@ -137,6 +137,7 @@ export default async function (req) {
           planId: m.planId,
           status: m.status,
           cancelAtPeriodEnd: m.cancelAtPeriodEnd,
+          eventType,
           eventId, eventTs,
         };
         try {

@@ -31,7 +31,11 @@
         "inactive"
       ],
       "default": "inactive",
-      "description": "Trusted server-controlled entitlement status. Only the webhook (service role) may write this."
+      "description": "Trusted server-controlled entitlement status. Only the webhook (service role) may write this. Driven by the verified lifecycle event type, not by the raw provider status."
+    },
+    "whop_status_raw": {
+      "type": "string",
+      "description": "Raw provider membership status as received in the webhook payload (e.g. active, trialing, past_due, canceled). Diagnostic only \u2014 never used as the access transition."
     },
     "cancel_at_period_end": {
       "type": "boolean",

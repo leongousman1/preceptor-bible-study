@@ -19,10 +19,28 @@ export function extractMembership(data) {
   };
 }
 
-// Map a Whop membership status to our entitlement status. Only "active" grants access;
-// cancel_at_period_end does NOT change this (access remains while status is active).
+// Map a raw Whop membership status to our entitlement status. Used only as a fallback
+// for unrecognized membership events on a new record. The authoritative access
+// transition is the verified lifecycle event type (see deriveStatus).
 export function mapStatus(whopStatus) {
   return whopStatus === "active" ? "active" : "inactive";
+}
+
+// Derive the trusted entitlement status from the verified Whop lifecycle event type.
+// We do NOT require data.status === "active": an authenticated membership.activated
+// event authoritatively grants access (covers trialing / completed / other provider
+// statuses that nonetheless represent granted access).
+//   membership.activated                    -> active
+//   membership.deactivated                   -> inactive
+//   membership.cancel_at_period_end_changed -> preserve current status (do not revoke)
+//   any other membership.* event             -> preserve current status (fallback to mapStatus for new records)
+export function deriveStatus(eventType, currentStatus, whopStatus) {
+  if (eventType === "membership.activated") return "active";
+  if (eventType === "membership.deactivated") return "inactive";
+  if (eventType === "membership.cancel_at_period_end_changed") {
+    return currentStatus || mapStatus(whopStatus);
+  }
+  return currentStatus || mapStatus(whopStatus);
 }
 
 // Link a Base44 user by email (initial reconciliation). Returns the user id or null.
@@ -38,7 +56,7 @@ export async function findUserByEmail(base44, email) {
 }
 
 // Upsert entitlement for a membership with out-of-order protection.
-// evt: { membershipId, whopUserId, email, productId, planId, status, cancelAtPeriodEnd, eventId, eventTs }
+// evt: { membershipId, whopUserId, email, productId, planId, status, cancelAtPeriodEnd, eventId, eventTs, eventType }
 // Returns { record, stale } — stale=true means an older event was ignored.
 export async function upsertEntitlement(base44, evt) {
   const E = base44.asServiceRole.entities.WhopEntitlement;
@@ -54,6 +72,11 @@ export async function upsertEntitlement(base44, evt) {
   let userId = (rec && rec.user_id) || null;
   if (!userId && evt.email) userId = await findUserByEmail(base44, evt.email);
 
+  // Authoritative access transition: the verified lifecycle event type drives status,
+  // NOT data.status. Preserve the raw provider status separately for diagnostics.
+  const currentStatus = rec ? rec.status : null;
+  const status = deriveStatus(evt.eventType, currentStatus, evt.status);
+
   const payload = {
     user_id: userId,
     whop_user_id: evt.whopUserId,
@@ -61,7 +84,8 @@ export async function upsertEntitlement(base44, evt) {
     whop_product_id: evt.productId,
     whop_plan_id: evt.planId,
     email: evt.email || (rec && rec.email) || null,
-    status: mapStatus(evt.status),
+    status,
+    whop_status_raw: typeof evt.status === "string" ? evt.status : (rec && rec.whop_status_raw) || null,
     cancel_at_period_end: evt.cancelAtPeriodEnd,
     latest_event_id: evt.eventId,
     latest_event_ts: evt.eventTs,
