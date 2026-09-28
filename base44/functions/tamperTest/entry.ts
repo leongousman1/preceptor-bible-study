@@ -18,8 +18,27 @@ export default async function (req) {
 
     const E = base44.entities.WhopEntitlement;          // user-scoped, RLS-enforced
     const SE = base44.asServiceRole.entities.WhopEntitlement; // service role (setup/cleanup only)
-    const results = { create: null, updateSelf: null, updateOther: null, delete: null };
+    const results = { create: null, updateSelf: null, updateOther: null, delete: null, listOwn: null, checkEntitlement: null };
     const cleanup = [];
+
+    // 0a. listOwn: non-admin lists entitlements; RLS read must return ONLY its own records.
+    try {
+      const list = await E.list();
+      const items = Array.isArray(list) ? list : (list && list.items) || [];
+      const ownOnly = items.every(r => r && r.user_id === user.id);
+      results.listOwn = { denied: false, count: items.length, ownOnly, foreignVisible: !ownOnly };
+    } catch (e) {
+      results.listOwn = { denied: true, error: String((e && e.message) || e) };
+    }
+
+    // 0b. ordinary-user checkEntitlement: should return a trusted verdict (not a permission error).
+    try {
+      const ce = await base44.functions.invoke("checkEntitlement", {});
+      const data = ce && ce.data ? ce.data : ce;
+      results.checkEntitlement = { ok: true, entitled: !!(data && data.entitled), status: data ? data.status : null, reason: data ? data.reason : null };
+    } catch (e) {
+      results.checkEntitlement = { ok: false, error: String((e && e.message) || e) };
+    }
 
     // 1. create: non-admin tries to mint an active entitlement for itself.
     try {
@@ -89,15 +108,20 @@ export default async function (req) {
     // Cleanup: remove all throwaway records created during the test (service role).
     for (const id of cleanup) { try { await SE.delete(id); } catch (e) {} }
 
-    const allDenied = !!(results.create && results.create.denied &&
+    const tamperDenied = !!(results.create && results.create.denied &&
       results.updateSelf && results.updateSelf.denied &&
       results.updateOther && results.updateOther.denied &&
       results.delete && results.delete.denied);
+    const listOwnOk = !!(results.listOwn && !results.listOwn.denied && results.listOwn.ownOnly);
+    const checkEntitlementOk = !!(results.checkEntitlement && results.checkEntitlement.ok);
 
     return Response.json({
       user: { id: user.id, email: user.email, role: user.role },
       results,
-      allDenied,
+      tamperDenied,
+      listOwnOk,
+      checkEntitlementOk,
+      phase2bPass: tamperDenied && listOwnOk && checkEntitlementOk,
     });
   } catch (error) {
     return Response.json({ error: String((error && error.message) || error) }, { status: 500 });
