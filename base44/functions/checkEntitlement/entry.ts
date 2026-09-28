@@ -14,6 +14,20 @@ export default async function (req) {
     const user = await base44.auth.me();
     if (!user) return Response.json({ entitled: false, reason: "unauthenticated" }, { status: 401 });
 
+    // Admin operational access: admins manage the app and must never be locked
+    // out by a missing/inactive Whop membership. This grants workspace entry
+    // only; RLS still prevents admins from reading other users' private records.
+    if (user.role === "admin") {
+      return Response.json({
+        entitled: true,
+        status: "admin",
+        membership_id: null,
+        cancel_at_period_end: false,
+        linked: true,
+        reason: "admin",
+      });
+    }
+
     const E = base44.asServiceRole.entities.WhopEntitlement;
 
     // 1. Direct lookup by linked Base44 user id.

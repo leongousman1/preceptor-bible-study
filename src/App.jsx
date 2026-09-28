@@ -19,6 +19,7 @@ import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import EntitlementGate from '@/components/EntitlementGate';
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -52,12 +53,16 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+        <Route element={<EntitlementGate />}>
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<Study />} />
+            <Route path="/library" element={<Library />} />
+            <Route path="/cross-references" element={<CrossRefIndex />} />
+            <Route path="/notes" element={<Notes />} />
+            <Route path="/settings" element={<Settings />} />
+          </Route>
+        </Route>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<Study />} />
-          <Route path="/library" element={<Library />} />
-          <Route path="/cross-references" element={<CrossRefIndex />} />
-          <Route path="/notes" element={<Notes />} />
-          <Route path="/settings" element={<Settings />} />
           <Route path="/admin/feedback" element={<AdminFeedback />} />
         </Route>
       </Route>
