@@ -25,6 +25,8 @@ export default function EditPreceptDialog({ precept }) {
         contextual_justification: precept.contextual_justification || '',
         evidentiary_role: precept.evidentiary_role || '',
         interpretive_confidence: precept.interpretive_confidence || '',
+        source_interpretation: precept.source_interpretation || '',
+        target_interpretation: precept.target_interpretation || '',
         subject_id: precept.subject_id || '',
         status: precept.status || 'candidate',
       });
@@ -41,6 +43,8 @@ export default function EditPreceptDialog({ precept }) {
       if (!f.contextual_justification.trim()) missing.push('contextual justification');
       if (!f.evidentiary_role.trim()) missing.push('evidentiary role');
       if (!f.interpretive_confidence) missing.push('interpretive confidence');
+      if (!f.source_interpretation.trim()) missing.push('source interpretation');
+      if (!f.target_interpretation.trim()) missing.push('target interpretation');
       if (missing.length) return `To mark validated, supply: ${missing.join(', ')}.`;
     }
     return '';
@@ -55,6 +59,8 @@ export default function EditPreceptDialog({ precept }) {
       contextual_justification: f.contextual_justification.trim(),
       evidentiary_role: f.evidentiary_role.trim(),
       interpretive_confidence: f.interpretive_confidence || null,
+      source_interpretation: f.source_interpretation.trim(),
+      target_interpretation: f.target_interpretation.trim(),
       subject_id: f.subject_id || null,
       status: f.status,
     });
@@ -89,6 +95,14 @@ export default function EditPreceptDialog({ precept }) {
           <div>
             <label className={LABEL}>Evidentiary role</label>
             <input value={f.evidentiary_role || ''} onChange={set('evidentiary_role')} placeholder="How the target verse functions as evidence" aria-label="Evidentiary role" className={`${FIELD} h-11 mt-1`} />
+          </div>
+          <div>
+            <label className={LABEL}>Source passage interpretation</label>
+            <textarea value={f.source_interpretation || ''} onChange={set('source_interpretation')} rows={3} placeholder="What does the source passage mean in its own local context?" aria-label="Source passage interpretation" className={`${AREA} mt-1`} />
+          </div>
+          <div>
+            <label className={LABEL}>Target passage interpretation</label>
+            <textarea value={f.target_interpretation || ''} onChange={set('target_interpretation')} rows={3} placeholder="What does the target passage mean in its own local context?" aria-label="Target passage interpretation" className={`${AREA} mt-1`} />
           </div>
           <div>
             <label className={LABEL}>Interpretive confidence</label>

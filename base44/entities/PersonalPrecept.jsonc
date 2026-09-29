@@ -20,11 +20,11 @@
     },
     "relationship_claim": {
       "type": "string",
-      "description": "The propositional claim the relationship makes. Required to mark the relationship validated."
+      "description": "The propositional claim the relationship makes. Distinct from local-passage interpretation. Required to mark the relationship validated."
     },
     "contextual_justification": {
       "type": "string",
-      "description": "Why the claim holds in context. Required to mark the relationship validated."
+      "description": "Why the claim holds in context. Distinct from local-passage interpretation. Required to mark the relationship validated."
     },
     "evidentiary_role": {
       "type": "string",
@@ -40,6 +40,14 @@
         "Open Question"
       ],
       "description": "Controlled interpretive confidence. Never numeric. Required to mark the relationship validated."
+    },
+    "source_interpretation": {
+      "type": "string",
+      "description": "What the source passage means in its own local context. Distinct from relationship_claim and contextual_justification. Required to mark the relationship validated."
+    },
+    "target_interpretation": {
+      "type": "string",
+      "description": "What the target passage means in its own local context. Distinct from relationship_claim and contextual_justification. Required to mark the relationship validated."
     },
     "subject_id": {
       "type": "string",

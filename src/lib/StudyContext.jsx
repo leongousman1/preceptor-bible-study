@@ -56,8 +56,9 @@ const mapPersonal = (p) => ({
   id: p.id, source_ref: p.source_ref, target_ref: p.target_ref, title: p.title || '',
   explanation: p.explanation || '', relationship_claim: p.relationship_claim || '',
   contextual_justification: p.contextual_justification || '', evidentiary_role: p.evidentiary_role || '',
-  interpretive_confidence: p.interpretive_confidence || null, subject_id: p.subject_id || null,
-  chain_id: p.chain_id || null, provenance: 'personal', status: p.status || 'candidate',
+  interpretive_confidence: p.interpretive_confidence || null,
+  source_interpretation: p.source_interpretation || '', target_interpretation: p.target_interpretation || '',
+  subject_id: p.subject_id || null, chain_id: p.chain_id || null, provenance: 'personal', status: p.status || 'candidate',
   created: ts(p.created_date), updated: ts(p.updated_date),
 });
 

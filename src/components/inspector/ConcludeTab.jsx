@@ -30,7 +30,8 @@ export default function ConcludeTab({ selRef }) {
 
   const toggleLink = (id) => setLinks((m) => {
     if (m[id]?.selected) return { ...m, [id]: { ...m[id], selected: false } };
-    return { ...m, [id]: { selected: true, state: 'candidate', sourceInterp: '', targetInterp: '' } };
+    const p = (state.personal || []).find((x) => x.id === id);
+    return { ...m, [id]: { selected: true, state: 'candidate', sourceInterp: p?.source_interpretation || '', targetInterp: p?.target_interpretation || '' } };
   });
   const setValidated = (id, field, val) => setLinks((m) => ({ ...m, [id]: { ...m[id], state: 'validated', [field]: val } }));
 
