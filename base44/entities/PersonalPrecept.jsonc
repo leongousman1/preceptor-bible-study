@@ -4,20 +4,46 @@
   "properties": {
     "source_ref": {
       "type": "string",
-      "description": "Source Scripture reference"
+      "description": "Source Scripture reference. Immutable after creation \u2014 repointing a relationship is not permitted; create a new relationship instead."
     },
     "target_ref": {
       "type": "string",
-      "description": "Supporting Scripture reference"
+      "description": "Supporting Scripture reference. Immutable after creation."
     },
     "title": {
-      "type": "string"
+      "type": "string",
+      "description": "Optional short title for the personal relationship."
     },
     "explanation": {
-      "type": "string"
+      "type": "string",
+      "description": "Free-text explanation / notes for the personal relationship."
+    },
+    "relationship_claim": {
+      "type": "string",
+      "description": "The propositional claim the relationship makes. Required to mark the relationship validated."
+    },
+    "contextual_justification": {
+      "type": "string",
+      "description": "Why the claim holds in context. Required to mark the relationship validated."
+    },
+    "evidentiary_role": {
+      "type": "string",
+      "description": "How the target verse functions as evidence (e.g. direct support, contrast, type, fulfillment). Required to mark the relationship validated."
+    },
+    "interpretive_confidence": {
+      "type": "string",
+      "enum": [
+        "Textually Explicit",
+        "Strongly Supported",
+        "Reasonable",
+        "Tentative",
+        "Open Question"
+      ],
+      "description": "Controlled interpretive confidence. Never numeric. Required to mark the relationship validated."
     },
     "subject_id": {
-      "type": "string"
+      "type": "string",
+      "description": "Optional curated Subject context. A Scripture connection does not need a Subject to be saved."
     },
     "chain_id": {
       "type": "string"
@@ -25,10 +51,26 @@
     "status": {
       "type": "string",
       "enum": [
+        "candidate",
+        "under_review",
+        "validated",
+        "rejected",
+        "uncertain",
+        "superseded",
         "active",
         "retired"
       ],
-      "default": "active"
+      "default": "candidate",
+      "description": "Review lifecycle state. New personal relationships default to candidate and must never appear validated automatically. Legacy active/retired remain readable for backward compatibility."
+    },
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "personal",
+        "user"
+      ],
+      "default": "personal",
+      "description": "Origin is always personal/user-created for this entity."
     }
   },
   "required": [
@@ -37,6 +79,9 @@
   ],
   "rls": {
     "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
       "created_by_id": "{{user.id}}"
     },
     "update": {

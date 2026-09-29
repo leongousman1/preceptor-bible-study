@@ -131,9 +131,10 @@ export default function ConcludeTab({ selRef }) {
                 </label>
                 {l?.selected && (
                   <div className="pl-6 space-y-1.5">
-                    <label className="flex items-center gap-2 text-xs text-ink-muted">
-                      <input type="checkbox" checked={l.state === 'validated'} onChange={(e) => setLinks((m) => ({ ...m, [p.id]: { ...m[p.id], state: e.target.checked ? 'validated' : 'candidate' } }))} />
-                      Validated (requires local interpretations)
+                    {p.status && <div className="text-[11px] uppercase tracking-wider text-ink-muted">Precept status: {p.status.replace('_', ' ')}</div>}
+                    <label className={`flex items-center gap-2 text-xs text-ink-muted ${p.status === 'rejected' ? 'opacity-50 pointer-events-none' : ''}`}>
+                      <input type="checkbox" checked={l.state === 'validated'} disabled={p.status === 'rejected'} onChange={(e) => setLinks((m) => ({ ...m, [p.id]: { ...m[p.id], state: e.target.checked ? 'validated' : 'candidate' } }))} />
+                      Validated (requires local interpretations){p.status === 'rejected' ? ' — a rejected precept cannot be linked as validated' : ''}
                     </label>
                     {l.state === 'validated' && (
                       <>

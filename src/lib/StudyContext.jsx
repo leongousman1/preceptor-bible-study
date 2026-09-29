@@ -52,6 +52,15 @@ const mapKnowledge = (k) => ({
   versions: Array.isArray(k.versions) ? k.versions : [], created: ts(k.created_date), updated: ts(k.updated_date),
 });
 
+const mapPersonal = (p) => ({
+  id: p.id, source_ref: p.source_ref, target_ref: p.target_ref, title: p.title || '',
+  explanation: p.explanation || '', relationship_claim: p.relationship_claim || '',
+  contextual_justification: p.contextual_justification || '', evidentiary_role: p.evidentiary_role || '',
+  interpretive_confidence: p.interpretive_confidence || null, subject_id: p.subject_id || null,
+  chain_id: p.chain_id || null, provenance: 'personal', status: p.status || 'candidate',
+  created: ts(p.created_date), updated: ts(p.updated_date),
+});
+
 const StudyContext = createContext(null);
 
 export function StudyProvider({ children }) {
@@ -106,7 +115,7 @@ export function StudyProvider({ children }) {
         bookmarkIds.current = Object.fromEntries(bookmarks.map((b) => [b.ref, b.id]));
         const notesMap = Object.fromEntries(notes.map((n) => [n.ref, { id: n.id, ref: n.ref, text: n.text, created: ts(n.created_date), updated: ts(n.updated_date) }]));
         const bookmarksMap = Object.fromEntries(bookmarks.map((b) => [b.ref, { id: b.id, ref: b.ref, created: ts(b.created_date) }]));
-        const personalArr = personal.map((p) => ({ id: p.id, source_ref: p.source_ref, target_ref: p.target_ref, title: p.title, explanation: p.explanation, subject_id: p.subject_id, chain_id: p.chain_id, provenance: 'personal', status: p.status, created: ts(p.created_date) }));
+        const personalArr = personal.map(mapPersonal);
         const savedTrailsArr = savedTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
         const savedKnowledgeArr = savedKnowledge.map(mapKnowledge);
         let trail = profile.trail || null;
@@ -245,24 +254,25 @@ export function StudyProvider({ children }) {
         preceptCreating.current.add(key);
         base44.entities.PersonalPrecept.create({
           source_ref: p.source_ref, target_ref: p.target_ref, title: p.title || '',
-          explanation: p.explanation || '', subject_id: p.subject_id || null, chain_id: p.chain_id || null, status: 'active',
+          explanation: p.explanation || '', subject_id: p.subject_id || null, chain_id: p.chain_id || null,
+          relationship_claim: p.relationship_claim || '', contextual_justification: p.contextual_justification || '',
+          evidentiary_role: p.evidentiary_role || '', interpretive_confidence: p.interpretive_confidence || null,
+          status: 'candidate',
         })
           .then((rec) => {
             preceptCreating.current.delete(key);
-            setState((s) => ({
-              ...s,
-              personal: [...s.personal, {
-                id: rec.id, source_ref: rec.source_ref, target_ref: rec.target_ref, title: rec.title,
-                explanation: rec.explanation, subject_id: rec.subject_id, chain_id: rec.chain_id,
-                provenance: 'personal', status: rec.status, created: ts(rec.created_date),
-              }],
-            }));
+            setState((s) => ({ ...s, personal: [...s.personal, mapPersonal(rec)] }));
           })
           .catch((e) => { preceptCreating.current.delete(key); console.error('Precept create failed:', e); });
       },
       deletePrecept: (id) => {
         setState((s) => ({ ...s, personal: s.personal.filter((p) => p.id !== id) }));
         base44.entities.PersonalPrecept.delete(id).catch((e) => console.error('Precept delete failed:', e));
+      },
+      updatePrecept: (id, patch) => {
+        return base44.entities.PersonalPrecept.update(id, patch)
+          .then((rec) => { setState((s) => ({ ...s, personal: s.personal.map((p) => p.id === id ? mapPersonal(rec) : p) })); return rec; })
+          .catch((e) => { console.error('Precept update failed:', e); return null; });
       },
       setFontSize: (fontSize) => {
         setState((s) => ({ ...s, settings: { ...s.settings, fontSize } }));

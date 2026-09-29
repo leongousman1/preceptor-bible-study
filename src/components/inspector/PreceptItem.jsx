@@ -4,6 +4,9 @@ import { useStudy } from '@/lib/StudyContext';
 import { useCurated } from '@/lib/useCurated';
 import { startVerseRef } from '@/lib/bible';
 import DeletePreceptButton from '@/components/inspector/DeletePreceptButton';
+import EditPreceptDialog from '@/components/inspector/EditPreceptDialog';
+
+const STATUS_LABEL = { candidate: 'Candidate', under_review: 'Under review', validated: 'Validated', rejected: 'Rejected', uncertain: 'Uncertain', superseded: 'Superseded', active: 'Active', retired: 'Retired' };
 
 export default function PreceptItem({ p, dir, fromRef }) {
   const { actions } = useStudy();
@@ -25,12 +28,14 @@ export default function PreceptItem({ p, dir, fromRef }) {
         </span>
       </div>
       {(subject || chain) && <div className="text-xs text-ink-muted mt-1">{[subject?.title, chain?.title].filter(Boolean).join(' · ')}</div>}
+      {!curated && p.status && <div className="text-xs text-ink-muted mt-1">Status: {STATUS_LABEL[p.status] || p.status}</div>}
       {p.explanation && <p className="font-body text-sm text-ink mt-2 leading-relaxed">{p.explanation}</p>}
       <div className="flex gap-2 mt-3">
         <button onClick={() => actions.followPrecept(fromRef, startVerseRef(other), { subjectId: p.subject_id, chainId: p.chain_id })}
           className="h-10 px-4 rounded-lg bg-gold text-canvas text-sm font-semibold flex items-center gap-1.5 hover:bg-gold/90">
           Follow <ArrowRight className="w-4 h-4" />
         </button>
+        {!curated && <EditPreceptDialog precept={p} />}
         {!curated && <DeletePreceptButton id={p.id} />}
       </div>
     </div>

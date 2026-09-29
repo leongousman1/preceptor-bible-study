@@ -42,10 +42,14 @@ export default function AddPreceptForm({ sourceRef }) {
       <div className="text-[12px] uppercase tracking-[0.16em] text-ink-muted">New precept from <span className="text-gold">{sourceRef}</span></div>
       <input value={target} onChange={(e) => { setTarget(e.target.value); setError(''); }} placeholder="Supporting verse, e.g. Isaiah 44:6" aria-label="Supporting verse" className={`${FIELD} h-11`} autoFocus />
       <textarea value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder="Why these connect (optional)" rows={3} aria-label="Explanation" className={`${FIELD} py-2`} />
-      <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} className={`${FIELD} h-11`} aria-label="Subject">
-        <option value="">No subject</option>
-        {subjects.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-      </select>
+      <div>
+        <label className="text-[12px] uppercase tracking-[0.16em] text-ink-muted">Subject (optional)</label>
+        <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} className={`${FIELD} h-11 mt-1`} aria-label="Subject (optional)">
+          <option value="">No subject</option>
+          {subjects.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+        </select>
+        <p className="text-[12px] text-ink-muted mt-1">A Scripture connection does not need a Subject to be saved.</p>
+      </div>
       {error && <p className="text-sm text-ember" role="alert">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" className="h-10 px-4 rounded-lg bg-gold text-canvas text-sm font-semibold">Save precept</button>
