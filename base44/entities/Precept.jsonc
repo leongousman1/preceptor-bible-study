@@ -14,7 +14,37 @@
       "type": "string"
     },
     "explanation": {
-      "type": "string"
+      "type": "string",
+      "description": "Legacy free-text explanation. Backward-compatible fallback for claim/justification on existing records."
+    },
+    "relationship_type": {
+      "type": "string",
+      "description": "Connection relationship type, e.g. supports, contrasts, fulfills, recalls, anticipates"
+    },
+    "claim": {
+      "type": "string",
+      "description": "The propositional claim the connection makes"
+    },
+    "justification": {
+      "type": "string",
+      "description": "Why the claim holds \u2014 exegetical/theological justification"
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Editorial confidence 0..1"
+    },
+    "review_state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "reviewed",
+        "approved",
+        "disputed"
+      ],
+      "default": "approved",
+      "description": "Editorial review state. Existing records default to approved to preserve behavior."
     },
     "provenance": {
       "type": "string",
@@ -47,17 +77,17 @@
     "read": {},
     "create": {
       "user_condition": {
-        "role": "admin"
+        "role": "service"
       }
     },
     "update": {
       "user_condition": {
-        "role": "admin"
+        "role": "service"
       }
     },
     "delete": {
       "user_condition": {
-        "role": "admin"
+        "role": "service"
       }
     }
   }

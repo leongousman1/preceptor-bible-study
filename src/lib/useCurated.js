@@ -21,7 +21,11 @@ export function useCurated() {
           .filter((p) => p.status !== 'retired')
           .map((p) => ({ ...p, provenance: 'curated', source: parseReference(p.source_ref), target: parseReference(p.target_ref) })),
         stages,
-        mappings: mappings.map((m) => ({ ...m, range: { book: m.book, chapter: m.chapter, verse: m.verse_start, verseEnd: m.verse_end || m.verse_start } })),
+        // Only approved Context appears as ordinary curated truth.
+        // Existing records without review_state are treated as approved (migration-safe).
+        mappings: mappings
+          .filter((m) => (m.review_state || 'approved') === 'approved')
+          .map((m) => ({ ...m, range: { book: m.book, chapter: m.chapter, verse: m.verse_start, verseEnd: m.verse_end || m.verse_start } })),
       };
     },
     staleTime: Infinity,

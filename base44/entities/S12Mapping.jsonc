@@ -31,7 +31,19 @@
     },
     "approved": {
       "type": "boolean",
-      "default": true
+      "default": true,
+      "description": "Legacy boolean approval flag. Retained for backward compatibility; review_state is the authoritative review model."
+    },
+    "review_state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "reviewed",
+        "approved",
+        "disputed"
+      ],
+      "default": "approved",
+      "description": "Editorial review state. Existing published mappings default to approved so ordinary curated truth is preserved."
     }
   },
   "required": [
@@ -44,17 +56,17 @@
     "read": {},
     "create": {
       "user_condition": {
-        "role": "admin"
+        "role": "service"
       }
     },
     "update": {
       "user_condition": {
-        "role": "admin"
+        "role": "service"
       }
     },
     "delete": {
       "user_condition": {
-        "role": "admin"
+        "role": "service"
       }
     }
   }

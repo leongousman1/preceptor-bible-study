@@ -3,7 +3,7 @@ import { Slider } from '@/components/ui/slider';
 import { useStudy } from '@/lib/StudyContext';
 import PageShell from '@/components/PageShell';
 import { Card, SectionLabel, OutlineButton } from '@/components/ui/study';
-import { MessageSquare, Inbox, LogOut } from 'lucide-react';
+import { MessageSquare, Inbox, BookOpen, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import FeedbackForm from '@/components/feedback/FeedbackForm';
 import { useAuth } from '@/lib/AuthContext';
@@ -54,6 +54,16 @@ export default function Settings() {
               <p className="text-sm text-ink mt-1">Review feedback submitted by users.</p>
             </div>
             <OutlineButton onClick={() => navigate('/admin/feedback')}>Open inbox</OutlineButton>
+          </Card>
+        )}
+        {isAdmin && (
+          <Card className="p-5 flex items-center gap-3">
+            <BookOpen className="w-4 h-4 text-gold" />
+            <div className="flex-1">
+              <SectionLabel>Curated content</SectionLabel>
+              <p className="text-sm text-ink mt-1">Edit subjects, precepts, chains, and biblical context mappings.</p>
+            </div>
+            <OutlineButton onClick={() => navigate('/admin/content')}>Open editor</OutlineButton>
           </Card>
         )}
         <Card className="p-5 flex items-center gap-3">

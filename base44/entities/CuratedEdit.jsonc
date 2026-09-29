@@ -1,0 +1,80 @@
+{
+  "name": "CuratedEdit",
+  "type": "object",
+  "properties": {
+    "entity_type": {
+      "type": "string",
+      "description": "Curated entity mutated: Subject | Precept | PreceptChain | S12Mapping | S12Stage"
+    },
+    "record_id": {
+      "type": "string",
+      "description": "ID of the mutated record (null on a failed create before an id existed)"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "create",
+        "update",
+        "delete"
+      ]
+    },
+    "editor_id": {
+      "type": "string",
+      "description": "Authenticated admin user id who initiated the mutation. Set server-side only; never trusted from the client."
+    },
+    "ts": {
+      "type": "number",
+      "description": "Unix ms when the mutation was processed"
+    },
+    "before": {
+      "type": "object",
+      "description": "Snapshot of the record before update/delete (null on create)"
+    },
+    "after": {
+      "type": "object",
+      "description": "Snapshot of the record after create/update (null on delete)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "applied",
+        "failed"
+      ],
+      "default": "applied",
+      "description": "Whether the mutation succeeded. failed records carry an error message."
+    },
+    "error": {
+      "type": "string",
+      "description": "Error message when status = failed"
+    }
+  },
+  "required": [
+    "entity_type",
+    "action",
+    "editor_id",
+    "ts",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "service"
+      }
+    }
+  }
+}

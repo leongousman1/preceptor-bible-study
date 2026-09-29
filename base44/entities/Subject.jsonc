@@ -44,17 +44,17 @@
     "read": {},
     "create": {
       "user_condition": {
-        "role": "admin"
+        "role": "service"
       }
     },
     "update": {
       "user_condition": {
-        "role": "admin"
+        "role": "service"
       }
     },
     "delete": {
       "user_condition": {
-        "role": "admin"
+        "role": "service"
       }
     }
   }

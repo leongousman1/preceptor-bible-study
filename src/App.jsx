@@ -14,6 +14,7 @@ import CrossRefIndex from '@/pages/CrossRefIndex';
 import Notes from '@/pages/Notes';
 import Settings from '@/pages/Settings';
 import AdminFeedback from '@/pages/AdminFeedback';
+import AdminContent from '@/pages/AdminContent';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
@@ -64,6 +65,7 @@ const AuthenticatedApp = () => {
         </Route>
         <Route element={<AppLayout />}>
           <Route path="/admin/feedback" element={<AdminFeedback />} />
+          <Route path="/admin/content" element={<AdminContent />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />
