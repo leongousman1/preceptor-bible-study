@@ -17,10 +17,10 @@ export default function Inspector() {
   return (
     <div className="flex flex-col h-full min-h-0 w-full">
       <SelectedVerseHeader selRef={selRef} />
-      <Tabs value={inspectorTab} onValueChange={(v) => { setInspectorTab(v); if (v === 's12' && selRef) track('s12_viewed', { ref: selRef }); }} className="flex-1 flex flex-col min-h-0">
+      <Tabs value={inspectorTab} onValueChange={(v) => { setInspectorTab(v); if (v === 's12' && selRef) track('context_viewed', { ref: selRef }); }} className="flex-1 flex flex-col min-h-0">
         <TabsList className="mx-4 mt-3 h-11 p-1 grid grid-cols-4 bg-canvas border border-hairline">
           <TabsTrigger value="precepts" className={tabClass}>Precepts</TabsTrigger>
-          <TabsTrigger value="s12" className={tabClass}>S12 Context</TabsTrigger>
+          <TabsTrigger value="s12" className={tabClass}>Biblical Context</TabsTrigger>
           <TabsTrigger value="notes" className={tabClass}>Notes</TabsTrigger>
           <TabsTrigger value="conclude" className={tabClass}>Conclude</TabsTrigger>
         </TabsList>

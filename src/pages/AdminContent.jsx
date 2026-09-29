@@ -42,16 +42,34 @@ const FIELDS = {
     { name: 'summary', label: 'Summary', type: 'textarea' },
     { name: 'steps', label: 'Steps (JSON array)', type: 'json' },
   ],
-  S12Mapping: [
-    { name: 'book', label: 'Book', type: 'text' },
-    { name: 'chapter', label: 'Chapter', type: 'number' },
-    { name: 'verse_start', label: 'Verse start', type: 'number' },
-    { name: 'verse_end', label: 'Verse end', type: 'number' },
-    { name: 'stage_code', label: 'Stage code', type: 'text' },
-    { name: 'relationship', label: 'Relationship', type: 'select', options: ['primary', 'recalled', 'anticipated'] },
-    { name: 'rationale', label: 'Rationale', type: 'textarea' },
-    { name: 'review_state', label: 'Review state', type: 'select', options: ['draft', 'reviewed', 'approved', 'disputed'] },
-    { name: 'approved', label: 'Approved (legacy boolean)', type: 'boolean' },
+  StorylineEra: [
+    { name: 'code', label: 'Code (e.g. E01)', type: 'text' },
+    { name: 'name', label: 'Name', type: 'text' },
+    { name: 'short_name', label: 'Short name', type: 'text' },
+    { name: 'sequence', label: 'Sequence', type: 'number' },
+    { name: 'summary', label: 'Summary', type: 'textarea' },
+    { name: 'framework_version', label: 'Framework version', type: 'text' },
+    { name: 'status', label: 'Status', type: 'select', options: ['active', 'archived'] },
+  ],
+  PassageContextRecord: [
+    { name: 'passage_ref', label: 'Passage ref', type: 'text' },
+    { name: 'corpus', label: 'Corpus', type: 'select', options: ['OT', 'AP', 'NT'] },
+    { name: 'authority_scope', label: 'Authority scope', type: 'text' },
+    { name: 'canonical_location', label: 'Canonical location', type: 'text' },
+    { name: 'literary_context', label: 'Literary context', type: 'textarea' },
+    { name: 'historical_context', label: 'Historical context', type: 'textarea' },
+    { name: 'composition_context', label: 'Composition context', type: 'textarea' },
+    { name: 'covenant_context', label: 'Covenant context', type: 'textarea' },
+    { name: 'storyline_era_id', label: 'Storyline era ID', type: 'text' },
+    { name: 'storyline_significance', label: 'Storyline significance', type: 'textarea' },
+    { name: 'people', label: 'People', type: 'text' },
+    { name: 'location', label: 'Location', type: 'text' },
+    { name: 'confidence', label: 'Confidence', type: 'select', options: ['HIGH', 'MEDIUM', 'LOW', 'NOT_APPLICABLE'] },
+    { name: 'review_status', label: 'Review status', type: 'select', options: ['draft', 'reviewed', 'approved', 'disputed'] },
+    { name: 'source_notes', label: 'Source notes / basis', type: 'textarea' },
+    { name: 'framework_version', label: 'Framework version', type: 'text' },
+    { name: 'record_revision', label: 'Record revision', type: 'number' },
+    { name: 'secondary_relations', label: 'Secondary relations (JSON array)', type: 'json' },
   ],
 };
 
@@ -139,7 +157,9 @@ export default function AdminContent() {
     if (entity === 'Subject') return rec.title || rec.slug;
     if (entity === 'Precept') return `${rec.source_ref} → ${rec.target_ref}`;
     if (entity === 'PreceptChain') return rec.title;
-    return `${rec.book} ${rec.chapter}:${rec.verse_start}`;
+    if (entity === 'StorylineEra') return `${rec.code} — ${rec.name}`;
+    if (entity === 'PassageContextRecord') return rec.passage_ref;
+    return rec.id;
   };
 
   return (
@@ -148,7 +168,7 @@ export default function AdminContent() {
         {ENTITIES.map((e) => (
           <button key={e} onClick={() => setEntity(e)}
             className={`h-9 px-3 rounded-lg text-sm border ${e === entity ? 'bg-gold-muted border-gold/50 text-gold' : 'border-hairline text-ink-muted hover:text-ink'}`}>
-            {e === 'S12Mapping' ? 'Biblical Context' : e === 'PreceptChain' ? 'Chains' : e === 'Precept' ? 'Precepts' : e === 'Subject' ? 'Subjects' : e}
+            {e === 'PassageContextRecord' ? 'Biblical Context' : e === 'StorylineEra' ? 'Storyline Eras' : e === 'PreceptChain' ? 'Chains' : e === 'Precept' ? 'Precepts' : e === 'Subject' ? 'Subjects' : e}
           </button>
         ))}
       </div>

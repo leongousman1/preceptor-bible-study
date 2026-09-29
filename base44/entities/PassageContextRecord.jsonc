@@ -1,0 +1,151 @@
+{
+  "name": "PassageContextRecord",
+  "type": "object",
+  "properties": {
+    "passage_ref": {
+      "type": "string",
+      "description": "Scripture reference this Biblical Context record describes, e.g. Genesis 2:16."
+    },
+    "corpus": {
+      "type": "string",
+      "enum": [
+        "OT",
+        "AP",
+        "NT"
+      ],
+      "description": "Corpus inclusion: Protestant Old Testament, KJV Apocrypha, or New Testament."
+    },
+    "authority_scope": {
+      "type": "string",
+      "description": "Canonical authority by tradition (e.g. protocanonical; deuterocanonical; apocrypha-Protestant; historically useful). Never asserts one universal canonical status."
+    },
+    "canonical_location": {
+      "type": "string",
+      "description": "Where the passage sits in the canon (e.g. Torah/Pentateuch; Synoptic Gospels)."
+    },
+    "literary_context": {
+      "type": "string",
+      "description": "Literary genre/form and surrounding text."
+    },
+    "historical_context": {
+      "type": "string",
+      "description": "Historical setting the passage arises from."
+    },
+    "composition_context": {
+      "type": "string",
+      "description": "Circumstances of composition (author, date, audience) where established."
+    },
+    "covenant_context": {
+      "type": "string",
+      "description": "Covenant framework the passage operates within."
+    },
+    "storyline_era_id": {
+      "type": "string",
+      "description": "Primary Storyline era (StorylineEra id). The passage's own historical/storyline placement \u2014 never relocated by quotations or allusions."
+    },
+    "storyline_significance": {
+      "type": "string",
+      "description": "Why this passage matters in the storyline."
+    },
+    "people": {
+      "type": "string",
+      "description": "Optional people named or implied."
+    },
+    "location": {
+      "type": "string",
+      "description": "Optional location."
+    },
+    "confidence": {
+      "type": "string",
+      "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW",
+        "NOT_APPLICABLE"
+      ],
+      "description": "Internal controlled confidence of the mapping. Surfaced to users as Clear / Likely / Disputed / Not tied to one period."
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "reviewed",
+        "approved",
+        "disputed"
+      ],
+      "default": "approved",
+      "description": "Editorial review state, preserved separately from confidence."
+    },
+    "source_notes": {
+      "type": "string",
+      "description": "Provenance / basis for the mapping, including any migrated legacy rationale."
+    },
+    "framework_version": {
+      "type": "string",
+      "description": "Storyline framework version this record uses (e.g. 1.0)."
+    },
+    "record_revision": {
+      "type": "number",
+      "description": "Revision number of this record."
+    },
+    "secondary_relations": {
+      "type": "array",
+      "description": "Secondary biblical relationships (quotation, allusion, echo, etc.) that do NOT relocate the passage's own primary Storyline Context.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "quotation",
+              "allusion",
+              "echo",
+              "retrospective_reference",
+              "prophecy_anticipation",
+              "fulfillment",
+              "typological_relation",
+              "related_era"
+            ]
+          },
+          "target_ref": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "target_ref"
+        ]
+      }
+    }
+  },
+  "required": [
+    "passage_ref",
+    "corpus",
+    "authority_scope",
+    "storyline_era_id",
+    "confidence",
+    "review_status",
+    "framework_version"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "service"
+      }
+    }
+  }
+}

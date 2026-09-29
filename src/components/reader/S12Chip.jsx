@@ -2,20 +2,21 @@ import React from 'react';
 import { Compass } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { useCurated } from '@/lib/useCurated';
-import { s12For } from '@/lib/bible';
+import { contextFor, parseReference } from '@/lib/bible';
 
+// Compact Biblical Context chip. Shows the Current verse's storyline era.
 export default function S12Chip() {
   const { state, setInspectorTab, setInsightsOpen } = useStudy();
-  const { stages, mappings } = useCurated();
+  const { eras, passageContexts } = useCurated();
   const { book, chapter } = state.reading;
   const r = state.selected ? { book, chapter, verse: state.selected } : null;
-  const m = s12For(mappings, r)[0];
-  const stage = m && stages.find((s) => s.code === m.stage_code);
+  const recs = contextFor(passageContexts, r).filter((m) => (m.review_status || 'approved') === 'approved');
+  const era = recs[0]?.storyline_era_id ? eras.find((e) => e.id === recs[0].storyline_era_id) : null;
 
   let label, tone;
-  if (!r) { label = 'S12 — Select a verse'; tone = 'muted'; }
-  else if (stage) { label = `${stage.code} — ${stage.name}`; tone = 'gold'; }
-  else { label = 'S12 — Unmapped'; tone = 'muted'; }
+  if (!r) { label = 'Context — Select a verse'; tone = 'muted'; }
+  else if (era) { label = `Context: ${era.short_name}`; tone = 'gold'; }
+  else { label = 'Context — Unmapped'; tone = 'muted'; }
 
   return (
     <button

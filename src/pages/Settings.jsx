@@ -59,7 +59,7 @@ export default function Settings() {
         <Card className="p-5 text-sm text-ink-muted space-y-2">
           <SectionLabel>Content</SectionLabel>
           <p>Scripture text: King James Version (public domain). Other translations appear once licensed.</p>
-          <p>Curated precepts and S12 mappings come from the approved test fixture; unmapped passages are never given a made-up stage.</p>
+          <p>Curated precepts and Biblical Context mappings come from the approved storyline framework; unmapped passages are never given a made-up context.</p>
           <p>Your notes, bookmarks, personal precepts, and study trail are saved to your account and follow you across devices.</p>
         </Card>
         <Card className="p-5 space-y-4">

@@ -10,8 +10,8 @@ const ALLOWED_FIELDS = {
   Subject: ['slug', 'title', 'overview', 'anchor_ref', 'aliases', 'related_subject_ids', 'status'],
   Precept: ['source_ref', 'target_ref', 'title', 'explanation', 'relationship_type', 'claim', 'justification', 'confidence', 'review_state', 'provenance', 'subject_id', 'chain_id', 'status'],
   PreceptChain: ['title', 'subject_id', 'anchor_ref', 'provenance', 'summary', 'steps'],
-  S12Mapping: ['book', 'chapter', 'verse_start', 'verse_end', 'stage_code', 'relationship', 'rationale', 'approved', 'review_state'],
-  S12Stage: ['code', 'name', 'order', 'description', 'anchor_range'],
+  StorylineEra: ['code', 'name', 'short_name', 'sequence', 'summary', 'framework_version', 'status'],
+  PassageContextRecord: ['passage_ref', 'corpus', 'authority_scope', 'canonical_location', 'literary_context', 'historical_context', 'composition_context', 'covenant_context', 'storyline_era_id', 'storyline_significance', 'people', 'location', 'confidence', 'review_status', 'source_notes', 'framework_version', 'record_revision', 'secondary_relations'],
 };
 
 const ACTIONS = ['create', 'update', 'delete'];

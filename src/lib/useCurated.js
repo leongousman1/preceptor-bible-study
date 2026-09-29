@@ -4,15 +4,15 @@ import { base44 } from '@/api/base44Client';
 import { parseReference } from '@/lib/bible';
 import { useStudy } from '@/lib/StudyContext';
 
-const EMPTY = { subjects: [], chains: [], precepts: [], stages: [], mappings: [] };
+const EMPTY = { subjects: [], chains: [], precepts: [], eras: [], passageContexts: [] };
 
 export function useCurated() {
   const q = useQuery({
     queryKey: ['curated'],
     queryFn: async () => {
       const E = base44.entities;
-      const [subjects, chains, precepts, stages, mappings] = await Promise.all([
-        E.Subject.list(), E.PreceptChain.list(), E.Precept.list(), E.S12Stage.list('order'), E.S12Mapping.list(),
+      const [subjects, chains, precepts, eras, passageContexts] = await Promise.all([
+        E.Subject.list(), E.PreceptChain.list(), E.Precept.list(), E.StorylineEra.list('sequence'), E.PassageContextRecord.list(),
       ]);
       return {
         subjects: subjects.filter((s) => s.status !== 'archived'),
@@ -20,12 +20,13 @@ export function useCurated() {
         precepts: precepts
           .filter((p) => p.status !== 'retired')
           .map((p) => ({ ...p, provenance: 'curated', source: parseReference(p.source_ref), target: parseReference(p.target_ref) })),
-        stages,
+        // Biblical Context: approved 13-era storyline framework (D-036), supersedes legacy S12.
+        eras: eras
+          .filter((e) => e.status !== 'archived')
+          .sort((a, b) => (a.sequence || 0) - (b.sequence || 0)),
         // Only approved Context appears as ordinary curated truth.
-        // Existing records without review_state are treated as approved (migration-safe).
-        mappings: mappings
-          .filter((m) => (m.review_state || 'approved') === 'approved')
-          .map((m) => ({ ...m, range: { book: m.book, chapter: m.chapter, verse: m.verse_start, verseEnd: m.verse_end || m.verse_start } })),
+        // Existing records without review_status are treated as approved (migration-safe).
+        passageContexts: passageContexts.map((m) => ({ ...m, range: parseReference(m.passage_ref) })),
       };
     },
     staleTime: Infinity,

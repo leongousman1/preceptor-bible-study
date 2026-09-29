@@ -1,0 +1,64 @@
+{
+  "name": "StorylineEra",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Era code, e.g. E01. Sequential identifier within the approved framework."
+    },
+    "name": {
+      "type": "string",
+      "description": "Full era name."
+    },
+    "short_name": {
+      "type": "string",
+      "description": "Compact label for chip/compact surfaces, e.g. Creation."
+    },
+    "sequence": {
+      "type": "number",
+      "description": "Deterministic ordering of the era within the storyline (1..13)."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Optional summary of the era."
+    },
+    "framework_version": {
+      "type": "string",
+      "description": "Storyline framework version this era belongs to (e.g. 1.0)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "archived"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "short_name",
+    "sequence",
+    "framework_version",
+    "status"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "service"
+      }
+    }
+  }
+}

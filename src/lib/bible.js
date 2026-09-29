@@ -108,3 +108,7 @@ export function neighborChapter(book, chapter, delta) {
 }
 
 export const s12For = (mappings, r) => (r ? mappings.filter((m) => refCovers(m.range, r.book, r.chapter, r.verse)) : []);
+
+// Biblical Context: passage-level context records (D-036). Each record carries
+// a parsed range from passage_ref; a selected verse matches when it falls in range.
+export const contextFor = (records, r) => (r ? records.filter((m) => m.range && refCovers(m.range, r.book, r.chapter, r.verse)) : []);
