@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Home, Route, Undo2 } from 'lucide-react';
+import { ChevronRight, Home, Plus, Route, Undo2 } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { useCurated } from '@/lib/useCurated';
 import SaveTrailButton from '@/components/reader/SaveTrailButton';
@@ -9,6 +9,9 @@ export default function StudyTrailBar() {
   const { state, actions } = useStudy();
   const { subjects, chains } = useCurated();
   const t = state.trail;
+  const r = state.reading;
+  const currentRef = r?.book ? (r.verse ? `${r.book} ${r.chapter}:${r.verse}` : `${r.book} ${r.chapter}`) : null;
+  const startNew = () => actions.startStudy(currentRef, { cause: 'reader-start' });
 
   if (!t) {
     return (
@@ -19,8 +22,12 @@ export default function StudyTrailBar() {
         <span className="text-ink-muted">No active chain</span>
         <span className="text-hairline">·</span>
         <Link to="/library" className="text-gold hover:underline underline-offset-4">Start from Subjects</Link>
-        <span className="text-hairline">·</span>
-        <span className="text-ink-muted">Follow a precept</span>
+        <div className="ml-auto">
+          <button onClick={startNew} disabled={!currentRef}
+            className="h-10 px-3 rounded-lg bg-gold text-canvas text-sm font-semibold flex items-center gap-1.5 hover:bg-gold/90 disabled:opacity-40 disabled:pointer-events-none">
+            <Plus className="w-4 h-4" /> Start New Study
+          </button>
+        </div>
       </div>
     );
   }
@@ -38,6 +45,10 @@ export default function StudyTrailBar() {
         <span className="text-ink-muted">Origin: <span className="font-display text-gold">{t.origin}</span></span>
         {chain && <><span className="text-hairline hidden lg:inline">·</span><span className="text-ink-muted hidden lg:inline">{chain.title}</span></>}
         <div className="ml-auto flex gap-2">
+          <button onClick={startNew} disabled={!currentRef}
+            className="h-10 px-3 rounded-lg border border-gold/60 text-gold text-sm font-semibold flex items-center gap-1.5 hover:bg-gold-muted disabled:opacity-40 disabled:pointer-events-none">
+            <Plus className="w-4 h-4" /> Start New Study
+          </button>
           <button onClick={actions.backOne} disabled={t.cursor === 0}
             className="h-10 px-3 rounded-lg border border-hairline text-sm flex items-center gap-1.5 hover:bg-surface-hover disabled:opacity-40 disabled:pointer-events-none">
             <Undo2 className="w-4 h-4" /> Back one
