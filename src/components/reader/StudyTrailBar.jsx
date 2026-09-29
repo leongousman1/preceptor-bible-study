@@ -10,7 +10,8 @@ export default function StudyTrailBar() {
   const { subjects, chains } = useCurated();
   const t = state.trail;
   const r = state.reading;
-  const currentRef = r?.book ? (r.verse ? `${r.book} ${r.chapter}:${r.verse}` : `${r.book} ${r.chapter}`) : null;
+  const v = state.selected;
+  const currentRef = r?.book ? (v ? `${r.book} ${r.chapter}:${v}` : `${r.book} ${r.chapter}`) : null;
   const startNew = () => actions.startStudy(currentRef, { cause: 'reader-start' });
 
   if (!t) {

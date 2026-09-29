@@ -281,6 +281,16 @@ export function StudyProvider({ children }) {
         setState((s) => ({ ...s, savedTrails: s.savedTrails.filter((t) => t.id !== id) }));
         base44.entities.SavedTrail.delete(id).catch((e) => console.error('Saved trail delete failed:', e));
       },
+      renameSavedTrail: (id, title) => {
+        const t = (title || '').trim();
+        if (!t) return Promise.resolve(null);
+        return base44.entities.SavedTrail.update(id, { title: t })
+          .then(() => {
+            setState((s) => ({ ...s, savedTrails: s.savedTrails.map((tr) => tr.id === id ? { ...tr, title: t, updated: Date.now() } : tr) }));
+            return true;
+          })
+          .catch((e) => { console.error('Saved trail rename failed:', e); return null; });
+      },
     };
   }, []);
 

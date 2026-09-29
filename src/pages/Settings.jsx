@@ -6,6 +6,7 @@ import { Card, SectionLabel, OutlineButton } from '@/components/ui/study';
 import { MessageSquare, Inbox, BookOpen, LogOut, Route, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import FeedbackForm from '@/components/feedback/FeedbackForm';
+import SavedTrailRow from '@/components/settings/SavedTrailRow';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function Settings() {
@@ -44,14 +45,13 @@ export default function Settings() {
           ) : (
             <div className="divide-y divide-hairline -mx-2">
               {state.savedTrails.map((st) => (
-                <div key={st.id} className="flex items-center gap-3 px-2 py-2.5">
-                  <div className="flex-1 min-w-0">
-                    <div className="font-display text-gold truncate">{st.title}</div>
-                    <div className="text-xs text-ink-muted truncate">From {st.origin} · {st.steps.length} steps</div>
-                  </div>
-                  <button onClick={() => { actions.reopenSavedTrail(st); navigate('/'); }} className="h-9 px-3 rounded-lg border border-hairline text-sm hover:bg-surface-hover">Open</button>
-                  <button onClick={() => actions.deleteSavedTrail(st.id)} aria-label="Delete saved trail" className="w-9 h-9 rounded-lg flex items-center justify-center text-ink-muted hover:text-ember hover:bg-surface-hover"><Trash2 className="w-4 h-4" /></button>
-                </div>
+                <SavedTrailRow
+                  key={st.id}
+                  st={st}
+                  onOpen={(s) => { actions.reopenSavedTrail(s); navigate('/'); }}
+                  onRename={actions.renameSavedTrail}
+                  onDelete={actions.deleteSavedTrail}
+                />
               ))}
             </div>
           )}

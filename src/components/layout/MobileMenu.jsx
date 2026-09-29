@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Menu } from 'lucide-react';
+import { Menu, LogOut } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { NAV } from '@/components/layout/nav';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function MobileMenu() {
   const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
@@ -29,6 +31,14 @@ export default function MobileMenu() {
               <Icon className="w-5 h-5" /> {label}
             </NavLink>
           ))}
+          {user && (
+            <button
+              onClick={() => { setOpen(false); logout(); }}
+              className="h-12 px-3 mt-2 rounded-lg flex items-center gap-3 text-base text-ink-muted border-t border-hairline pt-3 hover:bg-surface-hover hover:text-ember"
+            >
+              <LogOut className="w-5 h-5" /> Sign out
+            </button>
+          )}
         </nav>
       </SheetContent>
     </Sheet>

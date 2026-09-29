@@ -7,6 +7,9 @@ import { useChapter } from '@/lib/useChapter';
 import ResultGroup, { ResultRow } from '@/components/search/ResultGroup';
 import { track } from '@/lib/telemetry';
 
+// Normalize for saved-trail matching: lowercase, separators→spaces, collapse, trim.
+const normSearch = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
 export default function SearchResults({ query, onPick }) {
   const navigate = useNavigate();
   const { state, actions } = useStudy();
@@ -29,11 +32,16 @@ export default function SearchResults({ query, onPick }) {
   const prec = q.length > 1 ? precepts.filter((p) => [p.source_ref, p.target_ref, p.title, p.explanation, p.claim, p.justification].some((t) => t?.toLowerCase().includes(ql))).slice(0, 6) : [];
   const subjectById = useMemo(() => Object.fromEntries(subjects.map((s) => [s.id, s])), [subjects]);
   const chainRes = q.length > 1 ? chains.filter((c) => [c.title, c.summary, c.anchor_ref].some((t) => t?.toLowerCase().includes(ql))).slice(0, 6) : [];
-  const savedTrails = q.length > 1 ? (state.savedTrails || []).filter((st) => {
-    const subjTitle = subjectById[st.subject_id]?.title || '';
-    const refs = [st.origin, st.current_ref, ...(st.steps || []).map((s) => s.ref)];
-    return [st.title, subjTitle, ...refs].some((t) => t?.toLowerCase().includes(ql));
-  }).slice(0, 6) : [];
+  const savedTrails = q.length > 1 ? (() => {
+    const tokens = normSearch(q).split(/\s+/).filter(Boolean);
+    if (!tokens.length) return [];
+    return (state.savedTrails || []).filter((st) => {
+      const subjTitle = subjectById[st.subject_id]?.title || '';
+      const refs = [st.origin, st.current_ref, ...(st.steps || []).map((s) => s.ref)];
+      const hay = normSearch([st.title, subjTitle, ...refs].join(' '));
+      return tokens.every((tk) => hay.includes(tk));
+    }).slice(0, 6);
+  })() : [];
   const notes = q.length > 1 ? Object.values(state.notes).filter((n) => n.text.toLowerCase().includes(ql)).slice(0, 6) : [];
   const verses = q.length > 2 ? (data?.verses || []).filter((v) => v.text.toLowerCase().includes(ql)).slice(0, 6) : [];
   const nothing = !ref && !subj.length && !prec.length && !chainRes.length && !savedTrails.length && !notes.length && !verses.length;
