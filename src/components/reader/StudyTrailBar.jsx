@@ -1,12 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Home, Plus, Route, Undo2, BookOpen, CornerUpLeft } from 'lucide-react';
+import { ChevronRight, Home, Plus, Route, Undo2, BookOpen, CornerUpLeft, Lightbulb, X } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { useCurated } from '@/lib/useCurated';
 import SaveStudyControl from '@/components/reader/SaveStudyControl';
 
 export default function StudyTrailBar() {
-  const { state, actions } = useStudy();
+  const { state, actions, knowledgeHandoff, dismissKnowledgeHandoff } = useStudy();
   const { subjects, chains } = useCurated();
   const savedTrails = state.savedTrails || [];
   const t = state.trail;
@@ -71,6 +71,10 @@ export default function StudyTrailBar() {
             <Home className="w-4 h-4" /> Return to Origin
           </button>
           <SaveStudyControl />
+          <button onClick={actions.focusConclude}
+            className="h-10 px-3 rounded-lg bg-gold text-canvas text-sm font-semibold flex items-center gap-1.5 hover:bg-gold/90">
+            <Lightbulb className="w-4 h-4" /> Save What You Learned
+          </button>
         </div>
       </div>
 
@@ -88,6 +92,26 @@ export default function StudyTrailBar() {
             <button onClick={viewActive}
               className="h-8 px-3 rounded-lg border border-hairline text-xs flex items-center gap-1.5 hover:bg-surface-hover">
               <CornerUpLeft className="w-3.5 h-3.5" /> Return to Active Study
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="text-[12px] text-ink-muted">
+        Your Study Trail remembers where you went. Saved Knowledge remembers what you learned.
+      </div>
+
+      {knowledgeHandoff && (
+        <div className="flex items-center gap-2 flex-wrap text-[13px] rounded-lg border border-gold/40 bg-gold-muted px-3 py-2">
+          <Lightbulb className="w-4 h-4 text-gold shrink-0" />
+          <span className="text-ink">Study saved. Next, capture what you learned.</span>
+          <div className="ml-auto flex items-center gap-2">
+            <button onClick={actions.focusConclude}
+              className="h-8 px-3 rounded-lg bg-gold text-canvas text-xs font-semibold flex items-center gap-1.5 hover:bg-gold/90">
+              <Lightbulb className="w-3.5 h-3.5" /> Save What You Learned
+            </button>
+            <button onClick={dismissKnowledgeHandoff} aria-label="Dismiss" className="text-ink-muted hover:text-ink">
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>

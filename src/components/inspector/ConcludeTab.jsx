@@ -80,7 +80,9 @@ export default function ConcludeTab({ selRef }) {
 
   return (
     <div className="space-y-4">
-      <div className={`${LABEL}`}>Save a conclusion from your study</div>
+      <p className="text-[13px] text-ink-muted leading-relaxed">
+      Capture what you observed, what you think it means, the Scripture that supports it, and your conclusion.
+    </p>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (e.g. The Word was God)" aria-label="Title" className={`${FIELD} h-11`} />
       <div>
         <label className={LABEL}>Origin reference</label>

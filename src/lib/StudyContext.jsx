@@ -60,6 +60,7 @@ export function StudyProvider({ children }) {
   const [hydrating, setHydrating] = useState(true);
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState('precepts');
+  const [knowledgeHandoff, setKnowledgeHandoff] = useState(false);
 
   const profileId = useRef(null);
   const activatedRef = useRef(false);
@@ -158,6 +159,7 @@ export function StudyProvider({ children }) {
       goToChapter: (book, chapter, verse = null) => setState((s) => ({ ...s, reading: { book, chapter, verse }, selected: verse })),
       selectVerse: (verse) => setState((s) => ({ ...s, selected: verse })),
       startStudy: (refStr, { subjectId = null, chainId = null, cause = 'new-study' } = {}) => {
+        setKnowledgeHandoff(false);
         setState((s) => { const trail = newTrail(refStr, cause, subjectId, chainId); scheduleProfileSave(); return place({ ...s, trail }, refStr); });
         track('chain_started', { ref: refStr, subject_id: subjectId, chain_id: chainId });
       },
@@ -200,7 +202,7 @@ export function StudyProvider({ children }) {
         setState((s) => { scheduleProfileSave(); return moveCursor(s, i, 'trail-step'); });
         if (ref) track('chain_continued', { ref, subject_id: stateRef.current.trail?.subjectId, chain_id: stateRef.current.trail?.chainId });
       },
-      clearTrail: () => setState((s) => { scheduleProfileSave(); return { ...s, trail: null }; }),
+      clearTrail: () => { setKnowledgeHandoff(false); setState((s) => { scheduleProfileSave(); return { ...s, trail: null }; }); },
       saveNote: (refStr, text) => {
         return enqueue(noteQueues, refStr, async () => {
           const id = noteIds.current[refStr];
@@ -281,6 +283,7 @@ export function StudyProvider({ children }) {
         return base44.entities.SavedTrail.create(payload)
           .then((rec) => {
             setState((s) => ({ ...s, savedTrails: [...s.savedTrails, { id: rec.id, ...payload, created: ts(rec.created_date), updated: ts(rec.updated_date) }], trail: s.trail ? { ...s.trail, savedTrailId: rec.id } : s.trail }));
+            setKnowledgeHandoff(true);
             track('saved_trail_created', { ref: payload.origin, subject_id: payload.subject_id, chain_id: payload.chain_id });
             return rec;
           })
@@ -365,11 +368,13 @@ export function StudyProvider({ children }) {
       },
       requestKnowledgeReview: (id) => setState((s) => ({ ...s, knowledgeReviewId: id })),
       clearKnowledgeReview: () => setState((s) => ({ ...s, knowledgeReviewId: null })),
+      focusConclude: () => { setInsightsOpen(true); setInspectorTab('conclude'); },
+      dismissKnowledgeHandoff: () => setKnowledgeHandoff(false),
     };
   }, []);
 
   return (
-    <StudyContext.Provider value={{ state, actions, insightsOpen, setInsightsOpen, inspectorTab, setInspectorTab, hydrating }}>
+    <StudyContext.Provider value={{ state, actions, insightsOpen, setInsightsOpen, inspectorTab, setInspectorTab, knowledgeHandoff, dismissKnowledgeHandoff: actions.dismissKnowledgeHandoff, hydrating }}>
       {children}
     </StudyContext.Provider>
   );

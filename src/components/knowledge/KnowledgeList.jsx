@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Lightbulb, BookOpen } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { Card } from '@/components/ui/study';
 import ReviewDialog from '@/components/knowledge/ReviewDialog';
@@ -7,6 +9,7 @@ import ReviewDialog from '@/components/knowledge/ReviewDialog';
 // requested one (state.knowledgeReviewId).
 export default function KnowledgeList() {
   const { state, actions } = useStudy();
+  const navigate = useNavigate();
   const [reviewId, setReviewId] = useState(null);
 
   useEffect(() => {
@@ -19,7 +22,27 @@ export default function KnowledgeList() {
   const items = (state.savedKnowledge || []).slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
 
   if (items.length === 0) {
-    return <p className="text-sm text-ink-muted">No saved knowledge yet. Use the Conclude tab in the Reader to save a conclusion.</p>;
+    return (
+      <div className="rounded-lg border border-hairline bg-surface p-8 text-center space-y-3">
+        <Lightbulb className="w-6 h-6 text-gold mx-auto" />
+        <div className="font-display text-gold">No saved conclusions yet</div>
+        <p className="text-sm text-ink-muted max-w-md mx-auto">Save what you learn from a study so you can find, review, and refine it later.</p>
+        {state.trail ? (
+          <button onClick={() => { actions.focusConclude(); navigate('/'); }}
+            className="h-10 px-4 rounded-lg bg-gold text-canvas text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-gold/90">
+            <Lightbulb className="w-4 h-4" /> Save What You Learned
+          </button>
+        ) : (
+          <div className="space-y-1">
+            <p className="text-xs text-ink-muted">Start a study first — Saved Knowledge builds on an active study.</p>
+            <button onClick={() => navigate('/library')}
+              className="h-10 px-4 rounded-lg border border-gold/60 text-gold text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-gold-muted">
+              <BookOpen className="w-4 h-4" /> Browse Subjects
+            </button>
+          </div>
+        )}
+      </div>
+    );
   }
 
   return (
