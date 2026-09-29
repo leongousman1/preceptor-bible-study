@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { parseReference, formatRef, verseRef, startVerseRef } from '@/lib/bible';
 import { useStudy } from '@/lib/StudyContext';
@@ -10,7 +10,7 @@ import { track } from '@/lib/telemetry';
 export default function SearchResults({ query, onPick }) {
   const navigate = useNavigate();
   const { state, actions } = useStudy();
-  const { subjects } = useCurated();
+  const { subjects, chains, isLoading: curatedLoading } = useCurated();
   const precepts = useAllPrecepts();
   const { book, chapter } = state.reading;
   const { data } = useChapter(book, chapter);
@@ -19,17 +19,24 @@ export default function SearchResults({ query, onPick }) {
   const go = (fn, path = '/', meta = {}) => { if (meta.type) track('search_result_selected', { result_type: meta.type, ref: meta.ref ?? null, subject_id: meta.subject_id ?? null }); fn(); navigate(path); onPick?.(); };
 
   useEffect(() => {
-    const total = (ref ? 1 : 0) + subj.length + prec.length + notes.length + verses.length;
+    const total = (ref ? 1 : 0) + subj.length + prec.length + chainRes.length + savedTrails.length + notes.length + verses.length;
     track('search_performed', { result_count: total });
   }, []);
 
   const ref = parseReference(q);
   const refStr = ref?.verse ? verseRef(ref.book, ref.chapter, ref.verse) : null;
-  const subj = q.length > 1 ? subjects.filter((s) => [s.title, ...(s.aliases || []), s.overview].some((t) => t?.toLowerCase().includes(ql))) : [];
-  const prec = q.length > 1 ? precepts.filter((p) => [p.source_ref, p.target_ref, p.explanation].some((t) => t?.toLowerCase().includes(ql))).slice(0, 6) : [];
+  const subj = q.length > 1 ? subjects.filter((s) => [s.title, ...(s.aliases || []), s.overview, s.anchor_ref].some((t) => t?.toLowerCase().includes(ql))) : [];
+  const prec = q.length > 1 ? precepts.filter((p) => [p.source_ref, p.target_ref, p.title, p.explanation, p.claim, p.justification].some((t) => t?.toLowerCase().includes(ql))).slice(0, 6) : [];
+  const subjectById = useMemo(() => Object.fromEntries(subjects.map((s) => [s.id, s])), [subjects]);
+  const chainRes = q.length > 1 ? chains.filter((c) => [c.title, c.summary, c.anchor_ref].some((t) => t?.toLowerCase().includes(ql))).slice(0, 6) : [];
+  const savedTrails = q.length > 1 ? (state.savedTrails || []).filter((st) => {
+    const subjTitle = subjectById[st.subject_id]?.title || '';
+    const refs = [st.origin, st.current_ref, ...(st.steps || []).map((s) => s.ref)];
+    return [st.title, subjTitle, ...refs].some((t) => t?.toLowerCase().includes(ql));
+  }).slice(0, 6) : [];
   const notes = q.length > 1 ? Object.values(state.notes).filter((n) => n.text.toLowerCase().includes(ql)).slice(0, 6) : [];
   const verses = q.length > 2 ? (data?.verses || []).filter((v) => v.text.toLowerCase().includes(ql)).slice(0, 6) : [];
-  const nothing = !ref && !subj.length && !prec.length && !notes.length && !verses.length;
+  const nothing = !ref && !subj.length && !prec.length && !chainRes.length && !savedTrails.length && !notes.length && !verses.length;
 
   return (
     <div className="py-2">
@@ -59,6 +66,27 @@ export default function SearchResults({ query, onPick }) {
           {subj.map((s) => <ResultRow key={s.id} title={s.title} meta={`Anchor · ${s.anchor_ref}`} onClick={() => go(() => {}, `/library?s=${s.slug}`, { type: 'subject', subject_id: s.id })} />)}
         </ResultGroup>
       )}
+      {chainRes.length > 0 && (
+        <ResultGroup label="Chains">
+          {chainRes.map((c) => {
+            const owner = subjectById[c.subject_id];
+            const meta = owner ? owner.title : (c.anchor_ref ? `Anchor · ${c.anchor_ref}` : 'Curated chain');
+            const onClick = owner
+              ? () => go(() => {}, `/library?s=${owner.slug}`, { type: 'subject', subject_id: owner.id })
+              : () => go(() => actions.startStudy(c.anchor_ref, { subjectId: c.subject_id, chainId: c.id, cause: 'chain-anchor' }), '/', { type: 'subject', subject_id: c.subject_id, ref: c.anchor_ref });
+            return <ResultRow key={c.id} title={c.title} meta={meta} onClick={onClick} />;
+          })}
+        </ResultGroup>
+      )}
+      {savedTrails.length > 0 && (
+        <ResultGroup label="Saved trails">
+          {savedTrails.map((st) => {
+            const subjTitle = subjectById[st.subject_id]?.title;
+            const meta = subjTitle ? `Saved trail · ${subjTitle}` : 'Saved trail';
+            return <ResultRow key={st.id} title={st.title} meta={meta} onClick={() => go(() => actions.reopenSavedTrail(st), '/', { type: 'saved-trail', ref: st.origin, subject_id: st.subject_id })} />;
+          })}
+        </ResultGroup>
+      )}
       {prec.length > 0 && (
         <ResultGroup label="Precepts">
           {prec.map((p) => (
@@ -77,7 +105,11 @@ export default function SearchResults({ query, onPick }) {
           {notes.map((n) => { const r = parseReference(n.ref); return <ResultRow key={n.ref} title={n.ref} meta={n.text} onClick={() => go(() => actions.goToChapter(r.book, r.chapter, r.verse), '/', { type: 'note', ref: n.ref })} />; })}
         </ResultGroup>
       )}
-      {nothing && <p className="px-4 py-3 text-sm text-ink-muted">No matches. Try a reference like “John 1:1”, a subject, or a phrase.</p>}
+      {nothing && (
+        curatedLoading
+          ? <p className="px-4 py-3 text-sm text-ink-muted">Searching curated content…</p>
+          : <p className="px-4 py-3 text-sm text-ink-muted">No matches. Try a reference like “John 1:1”, a subject, or a phrase.</p>
+      )}
     </div>
   );
 }

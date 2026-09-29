@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, Home, Route, Undo2 } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { useCurated } from '@/lib/useCurated';
+import SaveTrailButton from '@/components/reader/SaveTrailButton';
 
 export default function StudyTrailBar() {
   const { state, actions } = useStudy();
@@ -45,6 +46,7 @@ export default function StudyTrailBar() {
             className="h-10 px-3 rounded-lg bg-gold text-canvas text-sm font-semibold flex items-center gap-1.5 hover:bg-gold/90 disabled:opacity-40 disabled:pointer-events-none">
             <Home className="w-4 h-4" /> Return to Origin
           </button>
+          <SaveTrailButton />
         </div>
       </div>
       <ol className="flex items-center gap-1 overflow-x-auto pb-1" aria-label="Study trail">

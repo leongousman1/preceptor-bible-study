@@ -11,6 +11,7 @@ const DEFAULT = {
   notes: {},
   bookmarks: {},
   personal: [],
+  savedTrails: [],
   settings: { fontSize: 18 },
   activated: false,
 };
@@ -73,11 +74,12 @@ export function StudyProvider({ children }) {
     (async () => {
       try {
         const E = base44.entities;
-        const [notes, bookmarks, personal, profiles] = await Promise.all([
+        const [notes, bookmarks, personal, profiles, savedTrails] = await Promise.all([
           E.StudyNote.list(),
           E.StudyBookmark.list(),
           E.PersonalPrecept.list(),
           E.StudyProfile.list(),
+          E.SavedTrail.list(),
         ]);
         if (cancelled) return;
         let profile = profiles[0];
@@ -89,12 +91,13 @@ export function StudyProvider({ children }) {
         const notesMap = Object.fromEntries(notes.map((n) => [n.ref, { id: n.id, ref: n.ref, text: n.text, created: ts(n.created_date), updated: ts(n.updated_date) }]));
         const bookmarksMap = Object.fromEntries(bookmarks.map((b) => [b.ref, { id: b.id, ref: b.ref, created: ts(b.created_date) }]));
         const personalArr = personal.map((p) => ({ id: p.id, source_ref: p.source_ref, target_ref: p.target_ref, title: p.title, explanation: p.explanation, subject_id: p.subject_id, chain_id: p.chain_id, provenance: 'personal', status: p.status, created: ts(p.created_date) }));
+        const savedTrailsArr = savedTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
         const trail = profile.trail || null;
         const fontSize = profile.font_size ?? 18;
         const activated = profile.activated ?? false;
         activatedRef.current = activated;
         const placed = trail ? place({ ...DEFAULT }, trail.steps[trail.cursor]?.ref || trail.origin) : DEFAULT;
-        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, personal: personalArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
+        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, personal: personalArr, savedTrails: savedTrailsArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
         if (trail) track('study_resumed', { ref: trail.steps[trail.cursor]?.ref || trail.origin, subject_id: trail.subjectId, chain_id: trail.chainId });
       } catch (e) {
         console.error('Study hydration failed:', e);
@@ -240,6 +243,43 @@ export function StudyProvider({ children }) {
       setFontSize: (fontSize) => {
         setState((s) => ({ ...s, settings: { ...s.settings, fontSize } }));
         scheduleProfileSave();
+      },
+      saveTrail: (title) => {
+        const t = stateRef.current.trail;
+        if (!t || !title?.trim()) return Promise.resolve(null);
+        const payload = {
+          title: title.trim(),
+          origin: t.origin,
+          current_ref: t.steps[t.cursor]?.ref || t.origin,
+          steps: t.steps.map((st) => ({ ref: st.ref, cause: st.cause || null })),
+          subject_id: t.subjectId || null,
+          chain_id: t.chainId || null,
+          last_opened_at: Date.now(),
+        };
+        return base44.entities.SavedTrail.create(payload)
+          .then((rec) => {
+            setState((s) => ({ ...s, savedTrails: [...s.savedTrails, { id: rec.id, ...payload, created: ts(rec.created_date), updated: ts(rec.updated_date) }] }));
+            track('saved_trail_created', { ref: payload.origin, subject_id: payload.subject_id, chain_id: payload.chain_id });
+            return rec;
+          })
+          .catch((e) => { console.error('Save trail failed:', e); return null; });
+      },
+      reopenSavedTrail: (st) => {
+        if (!st) return;
+        const steps = Array.isArray(st.steps) && st.steps.length
+          ? st.steps.map((s) => ({ ref: s.ref, cause: s.cause || 'saved', at: Date.now() }))
+          : [{ ref: st.origin, cause: 'saved', at: Date.now() }];
+        let cursorIdx = steps.findIndex((s) => s.ref === st.current_ref);
+        if (cursorIdx < 0) cursorIdx = steps.length - 1;
+        const trail = { origin: st.origin, steps, cursor: cursorIdx, subjectId: st.subject_id || null, chainId: st.chain_id || null, lastCause: 'saved-trail' };
+        setState((s) => place({ ...s, trail }, trail.steps[trail.cursor].ref));
+        scheduleProfileSave();
+        base44.entities.SavedTrail.update(st.id, { last_opened_at: Date.now() }).catch(() => {});
+        track('saved_trail_reopened', { ref: trail.steps[trail.cursor].ref, subject_id: trail.subjectId, chain_id: trail.chainId });
+      },
+      deleteSavedTrail: (id) => {
+        setState((s) => ({ ...s, savedTrails: s.savedTrails.filter((t) => t.id !== id) }));
+        base44.entities.SavedTrail.delete(id).catch((e) => console.error('Saved trail delete failed:', e));
       },
     };
   }, []);

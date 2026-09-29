@@ -3,7 +3,7 @@ import { Slider } from '@/components/ui/slider';
 import { useStudy } from '@/lib/StudyContext';
 import PageShell from '@/components/PageShell';
 import { Card, SectionLabel, OutlineButton } from '@/components/ui/study';
-import { MessageSquare, Inbox, BookOpen, LogOut } from 'lucide-react';
+import { MessageSquare, Inbox, BookOpen, LogOut, Route, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import FeedbackForm from '@/components/feedback/FeedbackForm';
 import { useAuth } from '@/lib/AuthContext';
@@ -32,6 +32,29 @@ export default function Settings() {
             <p className="text-sm text-ink mt-1">{state.trail ? `Active study from ${state.trail.origin} · ${state.trail.steps.length} steps` : 'No active study.'}</p>
           </div>
           <OutlineButton onClick={actions.clearTrail} disabled={!state.trail}>End current study</OutlineButton>
+        </Card>
+        <Card className="p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Route className="w-4 h-4 text-gold" />
+            <SectionLabel>Saved trails</SectionLabel>
+            <span className="text-sm text-ink-muted ml-auto">{state.savedTrails.length}</span>
+          </div>
+          {state.savedTrails.length === 0 ? (
+            <p className="text-sm text-ink-muted">No saved trails yet. Use Save trail on the Study Trail bar to keep a path.</p>
+          ) : (
+            <div className="divide-y divide-hairline -mx-2">
+              {state.savedTrails.map((st) => (
+                <div key={st.id} className="flex items-center gap-3 px-2 py-2.5">
+                  <div className="flex-1 min-w-0">
+                    <div className="font-display text-gold truncate">{st.title}</div>
+                    <div className="text-xs text-ink-muted truncate">From {st.origin} · {st.steps.length} steps</div>
+                  </div>
+                  <button onClick={() => { actions.reopenSavedTrail(st); navigate('/'); }} className="h-9 px-3 rounded-lg border border-hairline text-sm hover:bg-surface-hover">Open</button>
+                  <button onClick={() => actions.deleteSavedTrail(st.id)} aria-label="Delete saved trail" className="w-9 h-9 rounded-lg flex items-center justify-center text-ink-muted hover:text-ember hover:bg-surface-hover"><Trash2 className="w-4 h-4" /></button>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
         <Card className="p-5 text-sm text-ink-muted space-y-2">
           <SectionLabel>Content</SectionLabel>

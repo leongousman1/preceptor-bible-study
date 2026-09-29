@@ -1,0 +1,63 @@
+{
+  "name": "SavedTrail",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "User-supplied name for the saved study trail"
+    },
+    "origin": {
+      "type": "string",
+      "description": "Origin Scripture reference, e.g. John 1:1"
+    },
+    "current_ref": {
+      "type": "string",
+      "description": "Resume/current Scripture reference (the step at the saved cursor)"
+    },
+    "steps": {
+      "type": "array",
+      "description": "Ordered saved trail steps \u2014 a snapshot copy of the study path",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "cause": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "subject_id": {
+      "type": "string",
+      "description": "Optional Topic/Subject context preserved with the trail"
+    },
+    "chain_id": {
+      "type": "string",
+      "description": "Optional Chain context preserved with the trail"
+    },
+    "last_opened_at": {
+      "type": "number",
+      "description": "Unix ms when the saved trail was last reopened (metadata only; the path is never mutated by reopening)"
+    }
+  },
+  "required": [
+    "title",
+    "origin"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
