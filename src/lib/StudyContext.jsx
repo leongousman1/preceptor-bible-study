@@ -12,6 +12,8 @@ const DEFAULT = {
   bookmarks: {},
   personal: [],
   savedTrails: [],
+  savedKnowledge: [],
+  knowledgeReviewId: null,
   settings: { fontSize: 18 },
   activated: false,
 };
@@ -37,6 +39,18 @@ const moveCursor = (s, cursor, cause) => {
 };
 
 const ts = (d) => (d ? Date.parse(d) || Date.now() : Date.now());
+const mapKnowledge = (k) => ({
+  id: k.id, title: k.title, origin_ref: k.origin_ref, saved_trail_id: k.saved_trail_id || null,
+  evidence_refs: Array.isArray(k.evidence_refs) ? k.evidence_refs : [],
+  observation: k.observation || '', interpretation: k.interpretation || '', alternatives: k.alternatives || '',
+  interpretive_confidence: k.interpretive_confidence || 'Reasonable',
+  conclusion: k.conclusion || '', response: k.response || '',
+  connection_links: Array.isArray(k.connection_links) ? k.connection_links : [],
+  provenance: k.provenance || 'user',
+  last_reviewed_at: k.last_reviewed_at || null, recall_text: k.recall_text || '', revealed: !!k.revealed,
+  correction: k.correction || '', revised_confidence: k.revised_confidence || null, corrected_at: k.corrected_at || null,
+  versions: Array.isArray(k.versions) ? k.versions : [], created: ts(k.created_date), updated: ts(k.updated_date),
+});
 
 const StudyContext = createContext(null);
 
@@ -74,12 +88,13 @@ export function StudyProvider({ children }) {
     (async () => {
       try {
         const E = base44.entities;
-        const [notes, bookmarks, personal, profiles, savedTrails] = await Promise.all([
+        const [notes, bookmarks, personal, profiles, savedTrails, savedKnowledge] = await Promise.all([
           E.StudyNote.list(),
           E.StudyBookmark.list(),
           E.PersonalPrecept.list(),
           E.StudyProfile.list(),
           E.SavedTrail.list(),
+          E.SavedKnowledge.list(),
         ]);
         if (cancelled) return;
         let profile = profiles[0];
@@ -92,6 +107,7 @@ export function StudyProvider({ children }) {
         const bookmarksMap = Object.fromEntries(bookmarks.map((b) => [b.ref, { id: b.id, ref: b.ref, created: ts(b.created_date) }]));
         const personalArr = personal.map((p) => ({ id: p.id, source_ref: p.source_ref, target_ref: p.target_ref, title: p.title, explanation: p.explanation, subject_id: p.subject_id, chain_id: p.chain_id, provenance: 'personal', status: p.status, created: ts(p.created_date) }));
         const savedTrailsArr = savedTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
+        const savedKnowledgeArr = savedKnowledge.map(mapKnowledge);
         let trail = profile.trail || null;
         // Reconcile saved-copy linkage: if the persisted savedTrailId no longer
         // exists (deleted in another session), drop the stale link so status
@@ -103,7 +119,7 @@ export function StudyProvider({ children }) {
         const activated = profile.activated ?? false;
         activatedRef.current = activated;
         const placed = trail ? place({ ...DEFAULT }, trail.steps[trail.cursor]?.ref || trail.origin) : DEFAULT;
-        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, personal: personalArr, savedTrails: savedTrailsArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
+        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, personal: personalArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
         if (trail) track('study_resumed', { ref: trail.steps[trail.cursor]?.ref || trail.origin, subject_id: trail.subjectId, chain_id: trail.chainId });
       } catch (e) {
         console.error('Study hydration failed:', e);
@@ -301,6 +317,54 @@ export function StudyProvider({ children }) {
           })
           .catch((e) => { console.error('Saved trail rename failed:', e); return null; });
       },
+      saveKnowledge: (payload) => {
+        return base44.entities.SavedKnowledge.create(payload)
+          .then((rec) => {
+            setState((s) => ({ ...s, savedKnowledge: [...s.savedKnowledge, mapKnowledge(rec)] }));
+            track('saved_knowledge_created', { ref: payload.origin_ref, provenance: payload.provenance });
+            return rec;
+          })
+          .catch((e) => { console.error('Save knowledge failed:', e); return null; });
+      },
+      updateKnowledge: (id, patch) => {
+        return base44.entities.SavedKnowledge.update(id, patch)
+          .then((rec) => { setState((s) => ({ ...s, savedKnowledge: s.savedKnowledge.map((k) => k.id === id ? mapKnowledge(rec) : k) })); return rec; })
+          .catch((e) => { console.error('Update knowledge failed:', e); return null; });
+      },
+      deleteKnowledge: (id) => {
+        setState((s) => ({ ...s, savedKnowledge: s.savedKnowledge.filter((k) => k.id !== id) }));
+        base44.entities.SavedKnowledge.delete(id).catch((e) => console.error('Knowledge delete failed:', e));
+      },
+      reviewKnowledge: (id, { recallText } = {}) => {
+        const patch = { last_reviewed_at: Date.now(), recall_text: recallText || '', revealed: false };
+        return base44.entities.SavedKnowledge.update(id, patch)
+          .then((rec) => { setState((s) => ({ ...s, savedKnowledge: s.savedKnowledge.map((k) => k.id === id ? mapKnowledge(rec) : k) })); return true; })
+          .catch((e) => { console.error('Review save failed:', e); return null; });
+      },
+      revealKnowledge: (id) => {
+        base44.entities.SavedKnowledge.update(id, { revealed: true })
+          .then((rec) => { setState((s) => ({ ...s, savedKnowledge: s.savedKnowledge.map((k) => k.id === id ? mapKnowledge(rec) : k) })); })
+          .catch((e) => console.error('Reveal failed:', e));
+      },
+      correctKnowledge: (id, { correction, revisedConfidence, revisedConclusion } = {}) => {
+        const k = stateRef.current.savedKnowledge.find((x) => x.id === id);
+        if (!k) return Promise.resolve(null);
+        const version = { conclusion: k.conclusion, interpretation: k.interpretation, evidence_refs: k.evidence_refs || [], interpretive_confidence: k.interpretive_confidence, ts: Date.now() };
+        const patch = {
+          correction: correction || '',
+          revised_confidence: revisedConfidence,
+          interpretive_confidence: revisedConfidence || k.interpretive_confidence,
+          conclusion: revisedConclusion || k.conclusion,
+          corrected_at: Date.now(),
+          revealed: false,
+          versions: [...(k.versions || []), version],
+        };
+        return base44.entities.SavedKnowledge.update(id, patch)
+          .then((rec) => { setState((s) => ({ ...s, savedKnowledge: s.savedKnowledge.map((x) => x.id === id ? mapKnowledge(rec) : x) })); track('saved_knowledge_corrected', { ref: k.origin_ref }); return true; })
+          .catch((e) => { console.error('Correction save failed:', e); return null; });
+      },
+      requestKnowledgeReview: (id) => setState((s) => ({ ...s, knowledgeReviewId: id })),
+      clearKnowledgeReview: () => setState((s) => ({ ...s, knowledgeReviewId: null })),
     };
   }, []);
 

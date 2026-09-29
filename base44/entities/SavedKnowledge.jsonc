@@ -1,0 +1,183 @@
+{
+  "name": "SavedKnowledge",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "User-supplied name for this saved knowledge / conclusion"
+    },
+    "origin_ref": {
+      "type": "string",
+      "description": "Primary Scripture reference the study started from"
+    },
+    "saved_trail_id": {
+      "type": "string",
+      "description": "Optional SavedTrail context preserved with this knowledge"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "description": "Scripture evidence references (biblical-text provenance)",
+      "items": {
+        "type": "string"
+      }
+    },
+    "observation": {
+      "type": "string",
+      "description": "What the text actually says. Distinct from interpretation."
+    },
+    "interpretation": {
+      "type": "string",
+      "description": "What the user believes it means."
+    },
+    "alternatives": {
+      "type": "string",
+      "description": "Optional alternative interpretations considered"
+    },
+    "interpretive_confidence": {
+      "type": "string",
+      "enum": [
+        "Textually Explicit",
+        "Strongly Supported",
+        "Reasonable",
+        "Tentative",
+        "Open Question"
+      ],
+      "default": "Reasonable",
+      "description": "Controlled interpretive confidence. Never numeric."
+    },
+    "conclusion": {
+      "type": "string",
+      "description": "What the study establishes"
+    },
+    "response": {
+      "type": "string",
+      "description": "Application: what the user intends to believe/do/teach/apply. Separate from conclusion; never evidence for it."
+    },
+    "connection_links": {
+      "type": "array",
+      "description": "Linked PersonalPrecepts with validation metadata",
+      "items": {
+        "type": "object",
+        "properties": {
+          "precept_id": {
+            "type": "string"
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "target_ref": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "validated"
+            ]
+          },
+          "source_interpretation": {
+            "type": "string",
+            "description": "Local interpretation at the source ref"
+          },
+          "target_interpretation": {
+            "type": "string",
+            "description": "Local interpretation at the target ref"
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "user",
+        "biblical-text",
+        "ai-suggestion",
+        "external-scholarship",
+        "curated-system",
+        "system-derived"
+      ],
+      "default": "user",
+      "description": "Origin of the reasoning. User-entered reasoning defaults to user; scripture evidence is biblical-text. Never silently labeled curated/validated."
+    },
+    "last_reviewed_at": {
+      "type": "number",
+      "description": "Unix ms of last review"
+    },
+    "recall_text": {
+      "type": "string",
+      "description": "Self-explanation entered before reveal"
+    },
+    "revealed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the saved answer has been revealed in the current review cycle"
+    },
+    "correction": {
+      "type": "string",
+      "description": "Recorded correction/recalibration after reveal"
+    },
+    "revised_confidence": {
+      "type": "string",
+      "enum": [
+        "Textually Explicit",
+        "Strongly Supported",
+        "Reasonable",
+        "Tentative",
+        "Open Question"
+      ],
+      "description": "Revised interpretive confidence recorded during recalibration. Separate from recall confidence."
+    },
+    "corrected_at": {
+      "type": "number",
+      "description": "Unix ms of last correction"
+    },
+    "versions": {
+      "type": "array",
+      "description": "Prior substantive reasoning snapshots, pushed only on correction (never per keystroke)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "conclusion": {
+            "type": "string"
+          },
+          "interpretation": {
+            "type": "string"
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "interpretive_confidence": {
+            "type": "string"
+          },
+          "ts": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "title",
+    "origin_ref",
+    "conclusion",
+    "interpretive_confidence",
+    "provenance"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

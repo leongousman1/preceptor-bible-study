@@ -22,7 +22,7 @@ export default function SearchResults({ query, onPick }) {
   const go = (fn, path = '/', meta = {}) => { if (meta.type) track('search_result_selected', { result_type: meta.type, ref: meta.ref ?? null, subject_id: meta.subject_id ?? null }); fn(); navigate(path); onPick?.(); };
 
   useEffect(() => {
-    const total = (ref ? 1 : 0) + subj.length + prec.length + chainRes.length + savedTrails.length + notes.length + verses.length;
+    const total = (ref ? 1 : 0) + subj.length + prec.length + chainRes.length + savedTrails.length + knowledge.length + notes.length + verses.length;
     track('search_performed', { result_count: total });
   }, []);
 
@@ -42,9 +42,17 @@ export default function SearchResults({ query, onPick }) {
       return tokens.every((tk) => hay.includes(tk));
     }).slice(0, 6);
   })() : [];
+  const knowledge = q.length > 1 ? (() => {
+    const tokens = normSearch(q).split(/\s+/).filter(Boolean);
+    if (!tokens.length) return [];
+    return (state.savedKnowledge || []).filter((k) => {
+      const hay = normSearch([k.title, k.conclusion, k.origin_ref, ...(k.evidence_refs || [])].join(' '));
+      return tokens.every((tk) => hay.includes(tk));
+    }).slice(0, 6);
+  })() : [];
   const notes = q.length > 1 ? Object.values(state.notes).filter((n) => n.text.toLowerCase().includes(ql)).slice(0, 6) : [];
   const verses = q.length > 2 ? (data?.verses || []).filter((v) => v.text.toLowerCase().includes(ql)).slice(0, 6) : [];
-  const nothing = !ref && !subj.length && !prec.length && !chainRes.length && !savedTrails.length && !notes.length && !verses.length;
+  const nothing = !ref && !subj.length && !prec.length && !chainRes.length && !savedTrails.length && !knowledge.length && !notes.length && !verses.length;
 
   return (
     <div className="py-2">
@@ -93,6 +101,13 @@ export default function SearchResults({ query, onPick }) {
             const meta = subjTitle ? `Saved trail · ${subjTitle}` : 'Saved trail';
             return <ResultRow key={st.id} title={st.title} meta={meta} onClick={() => go(() => actions.reopenSavedTrail(st), '/', { type: 'saved-trail', ref: st.origin, subject_id: st.subject_id })} />;
           })}
+        </ResultGroup>
+      )}
+      {knowledge.length > 0 && (
+        <ResultGroup label="Saved knowledge">
+          {knowledge.map((k) => (
+            <ResultRow key={k.id} title={k.title} meta={`${k.interpretive_confidence} · ${k.origin_ref}`} onClick={() => go(() => actions.requestKnowledgeReview(k.id), '/notes', { type: 'saved-knowledge', ref: k.origin_ref })} />
+          ))}
         </ResultGroup>
       )}
       {prec.length > 0 && (

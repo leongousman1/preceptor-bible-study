@@ -7,6 +7,7 @@ import { parseReference } from '@/lib/bible';
 import PageShell from '@/components/PageShell';
 import EmptyHint from '@/components/inspector/EmptyHint';
 import { Card, tabClass } from '@/components/ui/study';
+import KnowledgeList from '@/components/knowledge/KnowledgeList';
 
 function Row({ refStr, sub, onOpen, onRemove, removeLabel }) {
   return (
@@ -33,6 +34,7 @@ export default function Notes() {
         <TabsList className="h-11 p-1 bg-surface border border-hairline mb-5">
           <TabsTrigger value="notes" className={tabClass}>My notes ({notes.length})</TabsTrigger>
           <TabsTrigger value="bookmarks" className={tabClass}>Bookmarks ({marks.length})</TabsTrigger>
+          <TabsTrigger value="conclusions" className={tabClass}>Conclusions ({(state.savedKnowledge || []).length})</TabsTrigger>
         </TabsList>
         <TabsContent value="notes">
           {notes.length === 0 ? <EmptyHint icon={NotebookPen} title="No notes yet">Select a verse and open the Notes tab to write one.</EmptyHint> : (
@@ -47,6 +49,9 @@ export default function Notes() {
               {marks.map((b) => <Row key={b.ref} refStr={b.ref} sub={`Saved ${new Date(b.created).toLocaleDateString()}`} onOpen={() => open(b.ref, 'precepts')} onRemove={() => actions.toggleBookmark(b.ref)} removeLabel="Remove bookmark" />)}
             </Card>
           )}
+        </TabsContent>
+        <TabsContent value="conclusions">
+          <KnowledgeList />
         </TabsContent>
       </Tabs>
     </PageShell>
