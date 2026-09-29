@@ -107,11 +107,16 @@ export function StudyProvider({ children }) {
 
   const actions = useMemo(() => {
     // Serial per-key queue: prevents create/update races on the same record.
+    // Preserves ordering (AC-NB-005) and continuity after a failed write.
+    // Returns a task resolving to { ok, error } so callers (saveNote) can
+    // distinguish success from failure; the internal chain stays resolved
+    // regardless so later enqueues still execute (queue never dead-ends).
     const enqueue = (store, key, fn) => {
       const q = store.current;
-      const run = async () => { try { await fn(); } catch (e) { console.error(e); } };
-      q[key] = (q[key] || Promise.resolve()).then(run);
-      return q[key];
+      const run = async () => { try { await fn(); return { ok: true }; } catch (e) { console.error(e); return { ok: false, error: e }; } };
+      const task = (q[key] || Promise.resolve()).then(run);
+      q[key] = task.then(() => {}, () => {});
+      return task;
     };
     // Debounced persist of trail + font_size to the user's profile record.
     const scheduleProfileSave = () => {
@@ -172,7 +177,7 @@ export function StudyProvider({ children }) {
       },
       clearTrail: () => setState((s) => { scheduleProfileSave(); return { ...s, trail: null }; }),
       saveNote: (refStr, text) => {
-        enqueue(noteQueues, refStr, async () => {
+        return enqueue(noteQueues, refStr, async () => {
           const id = noteIds.current[refStr];
           if (id) {
             await base44.entities.StudyNote.update(id, { text });

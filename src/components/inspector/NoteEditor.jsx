@@ -10,21 +10,38 @@ export default function NoteEditor({ refStr }) {
   const [status, setStatus] = useState(saved ? 'saved' : 'idle');
   const pending = useRef(null);
 
-  const commit = (value) => {
-    if (value.trim()) actions.saveNote(refStr, value);
-    else actions.deleteNote(refStr);
+  // Commit a draft; returns { ok } so the UI can tell success from failure.
+  const commit = async (value) => {
+    if (value.trim()) return actions.saveNote(refStr, value);
+    await actions.deleteNote(refStr);
+    return { ok: true };
+  };
+
+  const settle = (out, value) => {
+    if (out && out.ok === false) setStatus('error');
+    else setStatus(value.trim() ? 'saved' : 'idle');
   };
 
   useEffect(() => {
     if (text === saved) return;
     setStatus('saving');
     pending.current = text;
-    const t = setTimeout(() => { commit(text); pending.current = null; setStatus(text.trim() ? 'saved' : 'idle'); }, 600);
+    const t = setTimeout(async () => {
+      const out = await commit(text);
+      pending.current = null;
+      settle(out, text);
+    }, 600);
     return () => clearTimeout(t);
-  }, [text]);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Flush an unsaved draft when switching verses or closing the panel.
   useEffect(() => () => { if (pending.current !== null) commit(pending.current); }, []);
+
+  const retry = async () => {
+    setStatus('saving');
+    const out = await commit(text);
+    settle(out, text);
+  };
 
   return (
     <div className="space-y-3">
@@ -33,6 +50,10 @@ export default function NoteEditor({ refStr }) {
         <div className="text-xs text-ink-muted flex items-center gap-1.5" aria-live="polite">
           {status === 'saving' && <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving</>}
           {status === 'saved' && <><Check className="w-3.5 h-3.5 text-gold" /> Saved</>}
+          {status === 'error' && <>
+            <span className="text-ember">Save failed</span>
+            <button onClick={retry} className="text-gold hover:underline underline-offset-2">Retry</button>
+          </>}
         </div>
       </div>
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={9} placeholder={`Write what you see in ${refStr}…`}
