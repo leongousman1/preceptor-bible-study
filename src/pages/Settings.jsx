@@ -3,14 +3,14 @@ import { Slider } from '@/components/ui/slider';
 import { useStudy } from '@/lib/StudyContext';
 import PageShell from '@/components/PageShell';
 import { Card, SectionLabel, OutlineButton } from '@/components/ui/study';
-import { MessageSquare, Inbox } from 'lucide-react';
+import { MessageSquare, Inbox, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import FeedbackForm from '@/components/feedback/FeedbackForm';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function Settings() {
   const { state, actions } = useStudy();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const size = state.settings.fontSize;
   const isAdmin = user?.role === 'admin';
@@ -56,6 +56,14 @@ export default function Settings() {
             <OutlineButton onClick={() => navigate('/admin/feedback')}>Open inbox</OutlineButton>
           </Card>
         )}
+        <Card className="p-5 flex items-center gap-3">
+          <LogOut className="w-4 h-4 text-gold" />
+          <div className="flex-1 min-w-0">
+            <SectionLabel>Account</SectionLabel>
+            <p className="text-sm text-ink mt-1 truncate">{user?.email || 'Signed in'}</p>
+          </div>
+          <OutlineButton onClick={() => logout()}>Sign out</OutlineButton>
+        </Card>
       </div>
     </PageShell>
   );
