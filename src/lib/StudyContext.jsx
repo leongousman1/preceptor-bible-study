@@ -22,7 +22,7 @@ const place = (s, refStr) => {
   return { ...s, reading: { book: r.book, chapter: r.chapter, verse: r.verse }, selected: r.verse };
 };
 const newTrail = (refStr, cause, subjectId = null, chainId = null) => ({
-  origin: refStr, steps: [{ ref: refStr, cause, at: Date.now() }], cursor: 0, subjectId, chainId, lastCause: cause,
+  origin: refStr, steps: [{ ref: refStr, cause, at: Date.now() }], cursor: 0, subjectId, chainId, lastCause: cause, savedTrailId: null,
 });
 const appendStep = (trail, refStr, cause) => {
   const idx = trail.steps.findIndex((st) => st.ref === refStr);
@@ -92,7 +92,13 @@ export function StudyProvider({ children }) {
         const bookmarksMap = Object.fromEntries(bookmarks.map((b) => [b.ref, { id: b.id, ref: b.ref, created: ts(b.created_date) }]));
         const personalArr = personal.map((p) => ({ id: p.id, source_ref: p.source_ref, target_ref: p.target_ref, title: p.title, explanation: p.explanation, subject_id: p.subject_id, chain_id: p.chain_id, provenance: 'personal', status: p.status, created: ts(p.created_date) }));
         const savedTrailsArr = savedTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
-        const trail = profile.trail || null;
+        let trail = profile.trail || null;
+        // Reconcile saved-copy linkage: if the persisted savedTrailId no longer
+        // exists (deleted in another session), drop the stale link so status
+        // correctly reads "Not Saved".
+        if (trail?.savedTrailId && !savedTrailsArr.find((st) => st.id === trail.savedTrailId)) {
+          trail = { ...trail, savedTrailId: null };
+        }
         const fontSize = profile.font_size ?? 18;
         const activated = profile.activated ?? false;
         activatedRef.current = activated;
@@ -258,7 +264,7 @@ export function StudyProvider({ children }) {
         };
         return base44.entities.SavedTrail.create(payload)
           .then((rec) => {
-            setState((s) => ({ ...s, savedTrails: [...s.savedTrails, { id: rec.id, ...payload, created: ts(rec.created_date), updated: ts(rec.updated_date) }] }));
+            setState((s) => ({ ...s, savedTrails: [...s.savedTrails, { id: rec.id, ...payload, created: ts(rec.created_date), updated: ts(rec.updated_date) }], trail: s.trail ? { ...s.trail, savedTrailId: rec.id } : s.trail }));
             track('saved_trail_created', { ref: payload.origin, subject_id: payload.subject_id, chain_id: payload.chain_id });
             return rec;
           })
@@ -271,14 +277,18 @@ export function StudyProvider({ children }) {
           : [{ ref: st.origin, cause: 'saved', at: Date.now() }];
         let cursorIdx = steps.findIndex((s) => s.ref === st.current_ref);
         if (cursorIdx < 0) cursorIdx = steps.length - 1;
-        const trail = { origin: st.origin, steps, cursor: cursorIdx, subjectId: st.subject_id || null, chainId: st.chain_id || null, lastCause: 'saved-trail' };
+        const trail = { origin: st.origin, steps, cursor: cursorIdx, subjectId: st.subject_id || null, chainId: st.chain_id || null, lastCause: 'saved-trail', savedTrailId: st.id };
         setState((s) => place({ ...s, trail }, trail.steps[trail.cursor].ref));
         scheduleProfileSave();
         base44.entities.SavedTrail.update(st.id, { last_opened_at: Date.now() }).catch(() => {});
         track('saved_trail_reopened', { ref: trail.steps[trail.cursor].ref, subject_id: trail.subjectId, chain_id: trail.chainId });
       },
       deleteSavedTrail: (id) => {
-        setState((s) => ({ ...s, savedTrails: s.savedTrails.filter((t) => t.id !== id) }));
+        setState((s) => {
+          const trail = s.trail?.savedTrailId === id ? { ...s.trail, savedTrailId: null } : s.trail;
+          return { ...s, savedTrails: s.savedTrails.filter((t) => t.id !== id), trail };
+        });
+        scheduleProfileSave();
         base44.entities.SavedTrail.delete(id).catch((e) => console.error('Saved trail delete failed:', e));
       },
       renameSavedTrail: (id, title) => {
