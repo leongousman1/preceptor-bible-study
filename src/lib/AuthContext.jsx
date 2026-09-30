@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { track } from '@/lib/telemetry';
+import { setDiagnosticUser } from '@/lib/clientDiagnostics';
 
 const AuthContext = createContext();
 
@@ -13,6 +14,10 @@ export const AuthProvider = ({ children }) => {
   const [authError, setAuthError] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
+
+  // Push the authenticated user to the diagnostics helper so client_error
+  // records can correlate an affected user via a non-sensitive internal id.
+  useEffect(() => { setDiagnosticUser(user); }, [user]);
 
   useEffect(() => {
     checkAppState();

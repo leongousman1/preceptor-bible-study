@@ -17,17 +17,29 @@ export default function AddPreceptForm({ sourceRef }) {
   const [explanation, setExplanation] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const t = parseReference(target);
     if (!t || !t.verse) return setError('Enter a valid verse reference, e.g. Isaiah 44:6');
     const targetRef = verseRef(t.book, t.chapter, t.verse);
     if (targetRef === sourceRef) return setError('A precept must point to a different verse.');
     if (all.some((p) => p.source_ref === sourceRef && p.target_ref === targetRef)) return setError('This precept already exists.');
-    actions.addPrecept({ source_ref: sourceRef, target_ref: targetRef, explanation: explanation.trim(), subject_id: subjectId || null });
-    toast({ title: 'Precept saved', description: `${sourceRef} → ${targetRef}` });
-    setOpen(false); setTarget(''); setExplanation(''); setSubjectId(''); setError('');
+    setSubmitting(true);
+    try {
+      await actions.addPrecept({ source_ref: sourceRef, target_ref: targetRef, explanation: explanation.trim(), subject_id: subjectId || null });
+      toast({ title: 'Precept saved', description: `${sourceRef} → ${targetRef}` });
+      setOpen(false); setTarget(''); setExplanation(''); setSubjectId(''); setError('');
+    } catch (err) {
+      console.error('Precept save failed:', err);
+      // Do not close/reset on failure — preserve entered values for retry.
+      setError('Could not save this precept. Please try again.');
+      toast({ title: 'Precept not saved', description: 'Your input is preserved — please try again.', variant: 'destructive' });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (!open) {
@@ -52,8 +64,8 @@ export default function AddPreceptForm({ sourceRef }) {
       </div>
       {error && <p className="text-sm text-ember" role="alert">{error}</p>}
       <div className="flex gap-2">
-        <button type="submit" className="h-10 px-4 rounded-lg bg-gold text-canvas text-sm font-semibold">Save precept</button>
-        <button type="button" onClick={() => setOpen(false)} className="h-10 px-4 rounded-lg border border-hairline text-sm text-ink-muted hover:text-ink">Cancel</button>
+        <button type="submit" disabled={submitting} className="h-10 px-4 rounded-lg bg-gold text-canvas text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none">{submitting ? 'Saving…' : 'Save precept'}</button>
+        <button type="button" onClick={() => setOpen(false)} disabled={submitting} className="h-10 px-4 rounded-lg border border-hairline text-sm text-ink-muted hover:text-ink disabled:opacity-40 disabled:pointer-events-none">Cancel</button>
       </div>
     </form>
   );

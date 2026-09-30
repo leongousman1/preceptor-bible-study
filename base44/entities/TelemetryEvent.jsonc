@@ -35,6 +35,39 @@
     "result_count": {
       "type": "number",
       "description": "For search_performed: total results shown"
+    },
+    "error_category": {
+      "type": "string",
+      "enum": [
+        "render_error",
+        "window_error",
+        "unhandled_rejection"
+      ],
+      "description": "For client_error diagnostics: the controlled failure category. Never carries private study content."
+    },
+    "error_name": {
+      "type": "string",
+      "description": "For client_error diagnostics: sanitized error constructor/class name. Never a full stack or secret."
+    },
+    "error_message": {
+      "type": "string",
+      "description": "For client_error diagnostics: sanitized single-line short error message. Never note bodies, knowledge text, tokens, or secrets."
+    },
+    "component_stack_id": {
+      "type": "string",
+      "description": "For client_error diagnostics: first meaningful line of the React component stack (component name only). Never the full stack."
+    },
+    "user_id": {
+      "type": "string",
+      "description": "For client_error diagnostics: authenticated internal user id when safely available. Non-sensitive internal reference only."
+    },
+    "app_id": {
+      "type": "string",
+      "description": "For client_error diagnostics: app id from build params when available."
+    },
+    "env": {
+      "type": "string",
+      "description": "For client_error diagnostics: import.meta.env MODE when available (e.g. production)."
     }
   },
   "required": [

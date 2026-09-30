@@ -251,9 +251,11 @@ export function StudyProvider({ children }) {
       },
       addPrecept: (p) => {
         const key = `${p.source_ref}|${p.target_ref}`;
-        if (preceptCreating.current.has(key)) return;
+        if (preceptCreating.current.has(key)) return Promise.resolve(null);
         preceptCreating.current.add(key);
-        base44.entities.PersonalPrecept.create({
+        // Returns the create promise so callers can await it and distinguish
+        // success from failure (no false-success toast before persistence).
+        return base44.entities.PersonalPrecept.create({
           source_ref: p.source_ref, target_ref: p.target_ref, title: p.title || '',
           explanation: p.explanation || '', subject_id: p.subject_id || null, chain_id: p.chain_id || null,
           relationship_claim: p.relationship_claim || '', contextual_justification: p.contextual_justification || '',
@@ -263,8 +265,13 @@ export function StudyProvider({ children }) {
           .then((rec) => {
             preceptCreating.current.delete(key);
             setState((s) => ({ ...s, personal: [...s.personal, mapPersonal(rec)] }));
+            return rec;
           })
-          .catch((e) => { preceptCreating.current.delete(key); console.error('Precept create failed:', e); });
+          .catch((e) => {
+            preceptCreating.current.delete(key);
+            console.error('Precept create failed:', e);
+            throw e;
+          });
       },
       deletePrecept: (id) => {
         setState((s) => ({ ...s, personal: s.personal.filter((p) => p.id !== id) }));
