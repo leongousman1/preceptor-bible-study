@@ -1,0 +1,101 @@
+{
+  "name": "WorldviewTopic",
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string",
+      "description": "URL-safe slug for the worldview topic, e.g. what-is-truth."
+    },
+    "title": {
+      "type": "string",
+      "description": "Short title of the worldview question."
+    },
+    "question": {
+      "type": "string",
+      "description": "The canonical worldview question being investigated."
+    },
+    "intro": {
+      "type": "string",
+      "description": "Optional introduction framing the investigation. Curated/system content."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "archived"
+      ],
+      "default": "active"
+    },
+    "sort_order": {
+      "type": "number",
+      "description": "Deterministic ordering of the topic within the 12-question framework (1..12)."
+    },
+    "is_showcase": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this topic is featured as a showcase entry point."
+    },
+    "related_topic_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Other WorldviewTopic ids related to this one."
+    },
+    "starting_scripture_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Optional starting Scripture references for the topic."
+    },
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "curated",
+        "system"
+      ],
+      "default": "curated",
+      "description": "Origin of the topic content. Always curated/system for this entity."
+    },
+    "review_state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "reviewed",
+        "approved",
+        "disputed"
+      ],
+      "default": "approved",
+      "description": "Editorial review state, consistent with existing curated content patterns."
+    },
+    "framework_version": {
+      "type": "string",
+      "description": "Worldview framework version this topic belongs to (e.g. 2.3)."
+    }
+  },
+  "required": [
+    "slug",
+    "title",
+    "question",
+    "sort_order"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "service"
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "name": "WorldviewClaim",
+  "type": "object",
+  "properties": {
+    "worldview_topic_id": {
+      "type": "string",
+      "description": "Parent WorldviewTopic id."
+    },
+    "title": {
+      "type": "string",
+      "description": "Short title of the claim."
+    },
+    "claim_text": {
+      "type": "string",
+      "description": "The explicit proposition being investigated under the topic. The user's conclusion is never stored on this curated record."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "archived"
+      ],
+      "default": "active"
+    },
+    "sort_order": {
+      "type": "number",
+      "description": "Ordering of the claim within its topic."
+    },
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "curated",
+        "system"
+      ],
+      "default": "curated",
+      "description": "Origin of the claim content. Always curated/system for this entity."
+    },
+    "review_state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "reviewed",
+        "approved",
+        "disputed"
+      ],
+      "default": "approved",
+      "description": "Editorial review state, consistent with existing curated content patterns."
+    }
+  },
+  "required": [
+    "worldview_topic_id",
+    "title",
+    "claim_text"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "service"
+      }
+    }
+  }
+}

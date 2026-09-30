@@ -1,0 +1,116 @@
+{
+  "name": "WorldviewEvidence",
+  "type": "object",
+  "properties": {
+    "worldview_claim_id": {
+      "type": "string",
+      "description": "Parent WorldviewClaim id."
+    },
+    "evidence_type": {
+      "type": "string",
+      "enum": [
+        "SCRIPTURE",
+        "PRECEPT_CONNECTION",
+        "REASON_PHILOSOPHY",
+        "HISTORICAL_EVIDENCE",
+        "COMMENTARY",
+        "USER_CONCLUSION",
+        "AI_SUGGESTION"
+      ],
+      "description": "What kind of evidence this is. AI_SUGGESTION is a type/provenance marker only and never implies validation."
+    },
+    "title": {
+      "type": "string",
+      "description": "Short title of the evidence item."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Summary of the evidence and how it relates to the claim."
+    },
+    "scripture_ref": {
+      "type": "string",
+      "description": "Optional Scripture reference when evidence_type is SCRIPTURE or PRECEPT_CONNECTION."
+    },
+    "source_label": {
+      "type": "string",
+      "description": "Optional human-readable source/provenance label (e.g. author, work, tradition)."
+    },
+    "source_url": {
+      "type": "string",
+      "description": "Optional source URL."
+    },
+    "stance": {
+      "type": "string",
+      "enum": [
+        "SUPPORTS",
+        "CHALLENGES",
+        "CONTEXTUAL",
+        "NEUTRAL"
+      ],
+      "description": "How the evidence relates to the claim. Dimension 1 of 3 \u2014 kept distinct from investigation_state and the per-user evaluation."
+    },
+    "investigation_state": {
+      "type": "string",
+      "enum": [
+        "CANDIDATE",
+        "EXAMINED",
+        "UNRESOLVED"
+      ],
+      "default": "CANDIDATE",
+      "description": "Editorial/structural investigation state of the evidence record. Dimension 2 of 3 \u2014 kept distinct from stance and the per-user evaluation."
+    },
+    "counterevidence_for_id": {
+      "type": "string",
+      "description": "Optional id of another WorldviewEvidence record this evidence challenges. stance=CHALLENGES is the primary mechanism; this is the explicit evidence-to-evidence link."
+    },
+    "sort_order": {
+      "type": "number",
+      "description": "Ordering of the evidence within its claim."
+    },
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "curated",
+        "system",
+        "user",
+        "ai-suggestion"
+      ],
+      "default": "curated",
+      "description": "Origin of the evidence. ai-suggestion never silently promotes to accepted/validated; default remains curated."
+    },
+    "review_state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "reviewed",
+        "approved",
+        "disputed"
+      ],
+      "description": "Editorial review state. No default \u2014 AI-suggestion material is never silently promoted to approved/validated; creators must set it explicitly (draft for unreviewed AI suggestions)."
+    }
+  },
+  "required": [
+    "worldview_claim_id",
+    "evidence_type",
+    "title",
+    "stance"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "service"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "service"
+      }
+    }
+  }
+}

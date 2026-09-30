@@ -37,6 +37,14 @@
       "type": "string",
       "description": "Optional Chain context preserved with the trail"
     },
+    "origin_worldview_topic_id": {
+      "type": "string",
+      "description": "Optional WorldviewTopic id this trail originated from. Additive; null/absent on non-worldview trails. Never repurposes subject_id or chain_id."
+    },
+    "origin_worldview_claim_id": {
+      "type": "string",
+      "description": "Optional WorldviewClaim id this trail originated from. Additive; null/absent on non-worldview trails."
+    },
     "last_opened_at": {
       "type": "number",
       "description": "Unix ms when the saved trail was last reopened (metadata only; the path is never mutated by reopening)"

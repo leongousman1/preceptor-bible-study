@@ -1,0 +1,51 @@
+{
+  "name": "WorldviewEvidenceEvaluation",
+  "type": "object",
+  "properties": {
+    "worldview_evidence_id": {
+      "type": "string",
+      "description": "WorldviewEvidence record this per-user evaluation belongs to."
+    },
+    "investigation_state": {
+      "type": "string",
+      "enum": [
+        "CANDIDATE",
+        "EXAMINED",
+        "UNRESOLVED"
+      ],
+      "default": "CANDIDATE",
+      "description": "Per-user investigation state. Kept distinct from the evidence record's stance and from user_evaluation."
+    },
+    "user_evaluation": {
+      "type": "string",
+      "enum": [
+        "ACCEPTED_BY_USER",
+        "REJECTED_BY_USER",
+        "UNCERTAIN_BY_USER"
+      ],
+      "description": "Per-user evaluation of the evidence. Kept distinct from stance and investigation_state. Never auto-set; AI suggestions never silently become accepted."
+    },
+    "note": {
+      "type": "string",
+      "description": "Optional private user note attached to this evaluation."
+    }
+  },
+  "required": [
+    "worldview_evidence_id",
+    "user_evaluation"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
