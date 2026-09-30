@@ -57,7 +57,20 @@ export default function StudyTrailBar() {
         <span className="text-hairline">·</span>
         <span className="text-ink-muted">Step {t.cursor + 1} of {t.steps.length}</span>
         {chain && <><span className="text-hairline hidden lg:inline">·</span><span className="text-ink-muted hidden lg:inline">{chain.title}</span></>}
-        <div className="ml-auto flex gap-2">
+        {/* Mobile compact primary row: Back | Origin | Save */}
+        <div className="ml-auto flex gap-2 md:hidden">
+          <button onClick={actions.backOne} disabled={t.cursor === 0} aria-label="Back one"
+            className="h-10 px-3 rounded-lg border border-hairline text-sm flex items-center gap-1.5 hover:bg-surface-hover disabled:opacity-40 disabled:pointer-events-none">
+            <Undo2 className="w-4 h-4" /> Back
+          </button>
+          <button onClick={actions.returnToOrigin} disabled={t.cursor === 0} aria-label="Return to Origin"
+            className="h-10 px-3 rounded-lg bg-gold text-canvas text-sm font-semibold flex items-center gap-1.5 hover:bg-gold/90 disabled:opacity-40 disabled:pointer-events-none">
+            <Home className="w-4 h-4" /> Origin
+          </button>
+          <SaveStudyControl />
+        </div>
+        {/* Desktop full action row (unchanged behavior) */}
+        <div className="hidden md:flex ml-auto gap-2 flex-wrap">
           <button onClick={startNew} disabled={!readerRef}
             className="h-10 px-3 rounded-lg border border-gold/60 text-gold text-sm font-semibold flex items-center gap-1.5 hover:bg-gold-muted disabled:opacity-40 disabled:pointer-events-none">
             <Plus className="w-4 h-4" /> Start New Study
@@ -97,7 +110,7 @@ export default function StudyTrailBar() {
         </div>
       )}
 
-      <div className="text-[12px] text-ink-muted">
+      <div className="hidden md:block text-[12px] text-ink-muted">
         Your Study Trail remembers where you went. Saved Knowledge remembers what you learned.
       </div>
 
@@ -117,17 +130,23 @@ export default function StudyTrailBar() {
         </div>
       )}
 
-      <ol className="flex items-center gap-1 overflow-x-auto pb-1" aria-label="Study trail">
-        {t.steps.map((st, i) => (
-          <li key={st.ref} className="flex items-center gap-1 shrink-0">
-            {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-hairline" />}
-            <button onClick={() => actions.jumpToStep(i)} aria-current={i === t.cursor ? 'step' : undefined}
-              className={`h-9 px-3 rounded-lg text-sm whitespace-nowrap ${i === t.cursor ? 'bg-gold-muted text-gold border border-gold/50' : 'text-ink-muted hover:bg-surface-hover hover:text-ink'}`}>
-              {st.ref}
-            </button>
-          </li>
-        ))}
-      </ol>
+      <div className="flex items-center gap-2">
+        <ol className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto pb-1" aria-label="Study trail">
+          {t.steps.map((st, i) => (
+            <li key={st.ref} className="flex items-center gap-1 shrink-0">
+              {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-hairline" />}
+              <button onClick={() => actions.jumpToStep(i)} aria-current={i === t.cursor ? 'step' : undefined}
+                className={`h-9 px-3 rounded-lg text-sm whitespace-nowrap ${i === t.cursor ? 'bg-gold-muted text-gold border border-gold/50' : 'text-ink-muted hover:bg-surface-hover hover:text-ink'}`}>
+                {st.ref}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <button onClick={startNew} disabled={!readerRef} aria-label="Start New Study"
+          className="md:hidden shrink-0 h-9 px-2.5 rounded-lg border border-hairline text-xs flex items-center gap-1 text-ink-muted hover:text-gold hover:border-gold/50 disabled:opacity-40 disabled:pointer-events-none">
+          <Plus className="w-3.5 h-3.5" /> New
+        </button>
+      </div>
     </div>
   );
 }

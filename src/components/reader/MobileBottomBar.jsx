@@ -14,13 +14,13 @@ export default function MobileBottomBar() {
 
   return (
     <>
-      <div className="md:hidden fixed bottom-4 inset-x-3 z-40 rounded-2xl border border-hairline bg-surface/95 backdrop-blur shadow-[0_12px_40px_rgba(0,0,0,0.6)] p-2 flex items-center gap-2">
+      <div className="md:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] inset-x-3 z-40 rounded-2xl border border-hairline bg-surface/95 backdrop-blur shadow-[0_12px_40px_rgba(0,0,0,0.6)] p-2 flex items-center gap-2">
         <button onClick={() => setSearchOpen(true)} aria-label="Search" className="w-12 h-12 rounded-xl flex items-center justify-center text-ink hover:bg-surface-hover">
           <Search className="w-5 h-5" />
         </button>
         <TranslationSelect className="h-12" />
-        <button onClick={() => setInsightsOpen(true)} className="flex-1 h-12 rounded-xl bg-gold text-canvas font-semibold flex items-center justify-center gap-2 shadow-[0_0_30px_-8px_rgba(212,163,89,0.7)]">
-          <Sparkles className="w-5 h-5" /> Preceptor Insights{selRef ? ` · ${selRef}` : ''}
+        <button onClick={() => setInsightsOpen(true)} aria-label={`Preceptor Insights${selRef ? ` · ${selRef}` : ''}`} className="flex-1 h-12 rounded-xl bg-gold text-canvas font-semibold flex items-center justify-center gap-2 shadow-[0_0_30px_-8px_rgba(212,163,89,0.7)]">
+          <Sparkles className="w-5 h-5" /> Insights
         </button>
       </div>
       <Drawer open={searchOpen} onOpenChange={setSearchOpen}>

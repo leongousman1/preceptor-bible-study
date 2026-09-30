@@ -38,7 +38,7 @@ export default function ScriptureCanvas() {
   }, [data, book, chapter]);
 
   return (
-    <article className="px-4 md:px-12 pb-32 md:pb-16 max-w-3xl">
+    <article className="px-4 md:px-12 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-16 max-w-3xl">
       <ChapterHeader />
       {isLoading && (
         <div className="space-y-4" aria-label="Loading chapter">
