@@ -1,0 +1,86 @@
+{
+  "name": "RecoverySnapshot",
+  "type": "object",
+  "properties": {
+    "entity_type": {
+      "type": "string",
+      "enum": [
+        "StudyNote",
+        "StudyBookmark",
+        "PersonalPrecept",
+        "SavedTrail",
+        "SavedKnowledge",
+        "StudyProfile"
+      ],
+      "description": "The entity type this snapshot captures a prior state of. Whitelisted to the six critical user-data entities."
+    },
+    "original_id": {
+      "type": "string",
+      "description": "The id of the original record the snapshot captures. Never used to overwrite or recreate by a different id."
+    },
+    "owner_id": {
+      "type": "string",
+      "description": "The original record's owner (created_by_id). Used by service/admin restore to scope recovery to the right user."
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "update",
+        "soft_delete",
+        "checkpoint"
+      ],
+      "description": "The mutation type this snapshot precedes."
+    },
+    "before_json": {
+      "type": "string",
+      "description": "JSON-serialized prior state of the record's mutable fields, with platform metadata (id, created_by_id, created_by, created_date, updated_date) stripped. Append-only recovery artifact."
+    },
+    "mutation_id": {
+      "type": "string",
+      "description": "Correlation id for the mutation this snapshot protects."
+    },
+    "created_at": {
+      "type": "number",
+      "description": "Unix ms when the snapshot was written."
+    },
+    "checkpoint_id": {
+      "type": "string",
+      "description": "Optional checkpoint id grouping snapshots written by createRecoveryCheckpoint."
+    }
+  },
+  "required": [
+    "entity_type",
+    "original_id",
+    "owner_id",
+    "operation",
+    "before_json",
+    "mutation_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

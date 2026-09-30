@@ -133,7 +133,7 @@
     },
     "versions": {
       "type": "array",
-      "description": "Prior substantive reasoning snapshots, pushed only on correction (never per keystroke)",
+      "description": "Prior substantive reasoning snapshots, pushed only on correction (never per keystroke). This is study/reasoning history, distinct from RecoverySnapshot disaster-recovery records.",
       "items": {
         "type": "object",
         "properties": {
@@ -157,6 +157,14 @@
           }
         }
       }
+    },
+    "deleted_at": {
+      "type": "number",
+      "description": "Unix ms when the knowledge was soft-deleted. Absent on active records."
+    },
+    "deleted_by": {
+      "type": "string",
+      "description": "Internal user id who soft-deleted the record."
     }
   },
   "required": [

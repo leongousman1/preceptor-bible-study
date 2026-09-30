@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { parseReference } from '@/lib/bible';
 import { track } from '@/lib/telemetry';
+import { captureBefore, captureBeforeThrottled, genMutationId } from '@/lib/recoverySnapshot';
 
 const DEFAULT = {
   reading: { book: 'John', chapter: 1, verse: null },
@@ -81,8 +82,10 @@ export function StudyProvider({ children }) {
   const preceptCreating = useRef(new Set());
   const stateRef = useRef(state);
   const profileTimer = useRef(null);
+  const userIdRef = useRef(null);
 
   useEffect(() => { stateRef.current = state; }, [state]);
+  useEffect(() => { userIdRef.current = user?.id || null; }, [user?.id]);
 
   // Hydrate account-scoped data on sign-in; clear on sign-out.
   useEffect(() => {
@@ -112,13 +115,21 @@ export function StudyProvider({ children }) {
         if (!profile) profile = await E.StudyProfile.create({ font_size: 18, trail: null });
         if (cancelled) return;
         profileId.current = profile.id;
-        noteIds.current = Object.fromEntries(notes.map((n) => [n.ref, n.id]));
-        bookmarkIds.current = Object.fromEntries(bookmarks.map((b) => [b.ref, b.id]));
-        const notesMap = Object.fromEntries(notes.map((n) => [n.ref, { id: n.id, ref: n.ref, text: n.text, created: ts(n.created_date), updated: ts(n.updated_date) }]));
-        const bookmarksMap = Object.fromEntries(bookmarks.map((b) => [b.ref, { id: b.id, ref: b.ref, created: ts(b.created_date) }]));
-        const personalArr = personal.map(mapPersonal);
-        const savedTrailsArr = savedTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
-        const savedKnowledgeArr = savedKnowledge.map(mapKnowledge);
+        // Soft-deleted records (deleted_at set) are excluded from all normal
+        // application state. They remain in the database for recovery but never
+        // surface in hydration, reader, search, or list views.
+        const activeNotes = notes.filter((n) => !n.deleted_at);
+        const activeBookmarks = bookmarks.filter((b) => !b.deleted_at);
+        const activePersonal = personal.filter((p) => !p.deleted_at);
+        const activeTrails = savedTrails.filter((st) => !st.deleted_at);
+        const activeKnowledge = savedKnowledge.filter((k) => !k.deleted_at);
+        noteIds.current = Object.fromEntries(activeNotes.map((n) => [n.ref, n.id]));
+        bookmarkIds.current = Object.fromEntries(activeBookmarks.map((b) => [b.ref, b.id]));
+        const notesMap = Object.fromEntries(activeNotes.map((n) => [n.ref, { id: n.id, ref: n.ref, text: n.text, created: ts(n.created_date), updated: ts(n.updated_date) }]));
+        const bookmarksMap = Object.fromEntries(activeBookmarks.map((b) => [b.ref, { id: b.id, ref: b.ref, created: ts(b.created_date) }]));
+        const personalArr = activePersonal.map(mapPersonal);
+        const savedTrailsArr = activeTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
+        const savedKnowledgeArr = activeKnowledge.map(mapKnowledge);
         let trail = profile.trail || null;
         // Reconcile saved-copy linkage: if the persisted savedTrailId no longer
         // exists (deleted in another session), drop the stale link so status
@@ -160,6 +171,10 @@ export function StudyProvider({ children }) {
       profileTimer.current = setTimeout(() => {
         if (!profileId.current) return;
         const { trail, settings } = stateRef.current;
+        // Throttled recovery snapshot (~1/10min) of the profile's mutable state
+        // before high-frequency autosave. Best-effort; never blocks the save.
+        const beforeRec = { id: profileId.current, font_size: settings.fontSize, trail, activated: activatedRef.current };
+        captureBeforeThrottled({ entityType: 'StudyProfile', record: beforeRec, operation: 'update', userId: userIdRef.current, key: 'StudyProfile:' + profileId.current }).catch(() => {});
         base44.entities.StudyProfile.update(profileId.current, { trail, font_size: settings.fontSize })
           .catch((e) => console.error('Profile save failed:', e));
       }, 700);
@@ -217,6 +232,8 @@ export function StudyProvider({ children }) {
         return enqueue(noteQueues, refStr, async () => {
           const id = noteIds.current[refStr];
           if (id) {
+            const beforeRec = stateRef.current.notes[refStr] ? { ...stateRef.current.notes[refStr] } : { id, ref: refStr };
+            await captureBeforeThrottled({ entityType: 'StudyNote', record: beforeRec, operation: 'update', userId: userIdRef.current, key: 'StudyNote:' + refStr }).catch(() => {});
             await base44.entities.StudyNote.update(id, { text });
             setState((s) => ({ ...s, notes: { ...s.notes, [refStr]: { ...s.notes[refStr], text, updated: Date.now() } } }));
           } else {
@@ -230,7 +247,13 @@ export function StudyProvider({ children }) {
       deleteNote: (refStr) => {
         enqueue(noteQueues, refStr, async () => {
           const id = noteIds.current[refStr];
-          if (id) { await base44.entities.StudyNote.delete(id); noteIds.current[refStr] = null; }
+          if (id) {
+            const beforeRec = stateRef.current.notes[refStr] ? { ...stateRef.current.notes[refStr] } : { id, ref: refStr };
+            const snap = await captureBefore({ entityType: 'StudyNote', record: beforeRec, operation: 'soft_delete', mutationId: genMutationId(), userId: userIdRef.current });
+            if (!snap) return { ok: false }; // snapshot must succeed before soft delete
+            await base44.entities.StudyNote.update(id, { deleted_at: Date.now(), deleted_by: userIdRef.current });
+            noteIds.current[refStr] = null;
+          }
           setState((s) => { const notes = { ...s.notes }; delete notes[refStr]; return { ...s, notes }; });
         });
       },
@@ -238,7 +261,10 @@ export function StudyProvider({ children }) {
         enqueue(bookmarkQueues, refStr, async () => {
           const id = bookmarkIds.current[refStr];
           if (id) {
-            await base44.entities.StudyBookmark.delete(id);
+            const beforeRec = stateRef.current.bookmarks[refStr] ? { ...stateRef.current.bookmarks[refStr] } : { id, ref: refStr };
+            const snap = await captureBefore({ entityType: 'StudyBookmark', record: beforeRec, operation: 'soft_delete', mutationId: genMutationId(), userId: userIdRef.current });
+            if (!snap) return { ok: false };
+            await base44.entities.StudyBookmark.update(id, { deleted_at: Date.now(), deleted_by: userIdRef.current });
             bookmarkIds.current[refStr] = null;
             setState((s) => { const b = { ...s.bookmarks }; delete b[refStr]; return { ...s, bookmarks: b }; });
           } else {
@@ -274,11 +300,22 @@ export function StudyProvider({ children }) {
           });
       },
       deletePrecept: (id) => {
-        setState((s) => ({ ...s, personal: s.personal.filter((p) => p.id !== id) }));
-        base44.entities.PersonalPrecept.delete(id).catch((e) => console.error('Precept delete failed:', e));
+        const beforeRec = stateRef.current.personal.find((p) => p.id === id);
+        if (!beforeRec) return;
+        captureBefore({ entityType: 'PersonalPrecept', record: beforeRec, operation: 'soft_delete', mutationId: genMutationId(), userId: userIdRef.current })
+          .then((snap) => {
+            if (!snap) return; // snapshot must succeed; do not soft delete
+            base44.entities.PersonalPrecept.update(id, { deleted_at: Date.now(), deleted_by: userIdRef.current })
+              .then(() => setState((s) => ({ ...s, personal: s.personal.filter((p) => p.id !== id) })))
+              .catch((e) => console.error('Precept delete failed:', e));
+          })
+          .catch((e) => console.error('Precept snapshot failed:', e));
       },
       updatePrecept: (id, patch) => {
-        return base44.entities.PersonalPrecept.update(id, patch)
+        const beforeRec = stateRef.current.personal.find((p) => p.id === id);
+        return captureBefore({ entityType: 'PersonalPrecept', record: beforeRec, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
+          .catch(() => null)
+          .then(() => base44.entities.PersonalPrecept.update(id, patch))
           .then((rec) => { setState((s) => ({ ...s, personal: s.personal.map((p) => p.id === id ? mapPersonal(rec) : p) })); return rec; })
           .catch((e) => { console.error('Precept update failed:', e); return null; });
       },
@@ -321,17 +358,30 @@ export function StudyProvider({ children }) {
         track('saved_trail_reopened', { ref: trail.steps[trail.cursor].ref, subject_id: trail.subjectId, chain_id: trail.chainId });
       },
       deleteSavedTrail: (id) => {
-        setState((s) => {
-          const trail = s.trail?.savedTrailId === id ? { ...s.trail, savedTrailId: null } : s.trail;
-          return { ...s, savedTrails: s.savedTrails.filter((t) => t.id !== id), trail };
-        });
-        scheduleProfileSave();
-        base44.entities.SavedTrail.delete(id).catch((e) => console.error('Saved trail delete failed:', e));
+        const beforeRec = stateRef.current.savedTrails.find((t) => t.id === id);
+        if (!beforeRec) return;
+        captureBefore({ entityType: 'SavedTrail', record: beforeRec, operation: 'soft_delete', mutationId: genMutationId(), userId: userIdRef.current })
+          .then((snap) => {
+            if (!snap) return; // snapshot must succeed; do not soft delete
+            base44.entities.SavedTrail.update(id, { deleted_at: Date.now(), deleted_by: userIdRef.current })
+              .then(() => {
+                setState((s) => {
+                  const trail = s.trail?.savedTrailId === id ? { ...s.trail, savedTrailId: null } : s.trail;
+                  return { ...s, savedTrails: s.savedTrails.filter((t) => t.id !== id), trail };
+                });
+                scheduleProfileSave();
+              })
+              .catch((e) => console.error('Saved trail delete failed:', e));
+          })
+          .catch((e) => console.error('Saved trail snapshot failed:', e));
       },
       renameSavedTrail: (id, title) => {
         const t = (title || '').trim();
         if (!t) return Promise.resolve(null);
-        return base44.entities.SavedTrail.update(id, { title: t })
+        const beforeRec = stateRef.current.savedTrails.find((tr) => tr.id === id);
+        return captureBefore({ entityType: 'SavedTrail', record: beforeRec, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
+          .catch(() => null)
+          .then(() => base44.entities.SavedTrail.update(id, { title: t }))
           .then(() => {
             setState((s) => ({ ...s, savedTrails: s.savedTrails.map((tr) => tr.id === id ? { ...tr, title: t, updated: Date.now() } : tr) }));
             return true;
@@ -348,17 +398,31 @@ export function StudyProvider({ children }) {
           .catch((e) => { console.error('Save knowledge failed:', e); return null; });
       },
       updateKnowledge: (id, patch) => {
-        return base44.entities.SavedKnowledge.update(id, patch)
+        const beforeRec = stateRef.current.savedKnowledge.find((k) => k.id === id);
+        return captureBefore({ entityType: 'SavedKnowledge', record: beforeRec, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
+          .catch(() => null)
+          .then(() => base44.entities.SavedKnowledge.update(id, patch))
           .then((rec) => { setState((s) => ({ ...s, savedKnowledge: s.savedKnowledge.map((k) => k.id === id ? mapKnowledge(rec) : k) })); return rec; })
           .catch((e) => { console.error('Update knowledge failed:', e); return null; });
       },
       deleteKnowledge: (id) => {
-        setState((s) => ({ ...s, savedKnowledge: s.savedKnowledge.filter((k) => k.id !== id) }));
-        base44.entities.SavedKnowledge.delete(id).catch((e) => console.error('Knowledge delete failed:', e));
+        const beforeRec = stateRef.current.savedKnowledge.find((k) => k.id === id);
+        if (!beforeRec) return;
+        captureBefore({ entityType: 'SavedKnowledge', record: beforeRec, operation: 'soft_delete', mutationId: genMutationId(), userId: userIdRef.current })
+          .then((snap) => {
+            if (!snap) return; // snapshot must succeed; do not soft delete
+            base44.entities.SavedKnowledge.update(id, { deleted_at: Date.now(), deleted_by: userIdRef.current })
+              .then(() => setState((s) => ({ ...s, savedKnowledge: s.savedKnowledge.filter((k) => k.id !== id) })))
+              .catch((e) => console.error('Knowledge delete failed:', e));
+          })
+          .catch((e) => console.error('Knowledge snapshot failed:', e));
       },
       reviewKnowledge: (id, { recallText } = {}) => {
         const patch = { last_reviewed_at: Date.now(), recall_text: recallText || '', revealed: false };
-        return base44.entities.SavedKnowledge.update(id, patch)
+        const beforeRec = stateRef.current.savedKnowledge.find((k) => k.id === id);
+        return captureBefore({ entityType: 'SavedKnowledge', record: beforeRec, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
+          .catch(() => null)
+          .then(() => base44.entities.SavedKnowledge.update(id, patch))
           .then((rec) => { setState((s) => ({ ...s, savedKnowledge: s.savedKnowledge.map((k) => k.id === id ? mapKnowledge(rec) : k) })); return true; })
           .catch((e) => { console.error('Review save failed:', e); return null; });
       },
@@ -380,7 +444,9 @@ export function StudyProvider({ children }) {
           revealed: false,
           versions: [...(k.versions || []), version],
         };
-        return base44.entities.SavedKnowledge.update(id, patch)
+        return captureBefore({ entityType: 'SavedKnowledge', record: k, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
+          .catch(() => null)
+          .then(() => base44.entities.SavedKnowledge.update(id, patch))
           .then((rec) => { setState((s) => ({ ...s, savedKnowledge: s.savedKnowledge.map((x) => x.id === id ? mapKnowledge(rec) : x) })); track('saved_knowledge_corrected', { ref: k.origin_ref }); return true; })
           .catch((e) => { console.error('Correction save failed:', e); return null; });
       },

@@ -5,6 +5,14 @@
     "ref": {
       "type": "string",
       "description": "Scripture reference, e.g. John 1:1"
+    },
+    "deleted_at": {
+      "type": "number",
+      "description": "Unix ms when the bookmark was soft-deleted. Absent on active records."
+    },
+    "deleted_by": {
+      "type": "string",
+      "description": "Internal user id who soft-deleted the record."
     }
   },
   "required": [

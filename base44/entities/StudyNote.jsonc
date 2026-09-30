@@ -8,6 +8,14 @@
     },
     "text": {
       "type": "string"
+    },
+    "deleted_at": {
+      "type": "number",
+      "description": "Unix ms when the note was soft-deleted. Absent on active records."
+    },
+    "deleted_by": {
+      "type": "string",
+      "description": "Internal user id who soft-deleted the record."
     }
   },
   "required": [
