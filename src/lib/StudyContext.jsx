@@ -12,6 +12,7 @@ const DEFAULT = {
   notes: {},
   bookmarks: {},
   personal: [],
+  personalSubjects: [],
   savedTrails: [],
   savedKnowledge: [],
   knowledgeReviewId: null,
@@ -59,8 +60,17 @@ const mapPersonal = (p) => ({
   contextual_justification: p.contextual_justification || '', evidentiary_role: p.evidentiary_role || '',
   interpretive_confidence: p.interpretive_confidence || null,
   source_interpretation: p.source_interpretation || '', target_interpretation: p.target_interpretation || '',
-  subject_id: p.subject_id || null, chain_id: p.chain_id || null, provenance: 'personal', status: p.status || 'candidate',
+  subject_id: p.subject_id || null, personal_subject_id: p.personal_subject_id || null,
+  chain_id: p.chain_id || null, provenance: 'personal', status: p.status || 'candidate',
   created: ts(p.created_date), updated: ts(p.updated_date),
+});
+
+const normTitle = (t) => (t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const mapPersonalSubject = (s) => ({
+  id: s.id, title: s.title || '', normalized_title: s.normalized_title || '',
+  anchor_ref: s.anchor_ref || '', description: s.description || '',
+  status: s.status || 'active',
+  created: ts(s.created_date), updated: ts(s.updated_date),
 });
 
 const StudyContext = createContext(null);
@@ -102,13 +112,14 @@ export function StudyProvider({ children }) {
     (async () => {
       try {
         const E = base44.entities;
-        const [notes, bookmarks, personal, profiles, savedTrails, savedKnowledge] = await Promise.all([
+        const [notes, bookmarks, personal, profiles, savedTrails, savedKnowledge, personalSubjects] = await Promise.all([
           E.StudyNote.list(),
           E.StudyBookmark.list(),
           E.PersonalPrecept.list(),
           E.StudyProfile.list(),
           E.SavedTrail.list(),
           E.SavedKnowledge.list(),
+          E.PersonalSubject.list(),
         ]);
         if (cancelled) return;
         let profile = profiles[0];
@@ -123,11 +134,15 @@ export function StudyProvider({ children }) {
         const activePersonal = personal.filter((p) => !p.deleted_at);
         const activeTrails = savedTrails.filter((st) => !st.deleted_at);
         const activeKnowledge = savedKnowledge.filter((k) => !k.deleted_at);
+        // Personal subjects: exclude soft-deleted; keep archived in state so they
+        // remain resolvable by id on existing records (selectors filter active).
+        const activeSubjects = personalSubjects.filter((s) => !s.deleted_at);
         noteIds.current = Object.fromEntries(activeNotes.map((n) => [n.ref, n.id]));
         bookmarkIds.current = Object.fromEntries(activeBookmarks.map((b) => [b.ref, b.id]));
         const notesMap = Object.fromEntries(activeNotes.map((n) => [n.ref, { id: n.id, ref: n.ref, text: n.text, created: ts(n.created_date), updated: ts(n.updated_date) }]));
         const bookmarksMap = Object.fromEntries(activeBookmarks.map((b) => [b.ref, { id: b.id, ref: b.ref, created: ts(b.created_date) }]));
         const personalArr = activePersonal.map(mapPersonal);
+        const personalSubjectsArr = activeSubjects.map(mapPersonalSubject);
         const savedTrailsArr = activeTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
         const savedKnowledgeArr = activeKnowledge.map(mapKnowledge);
         let trail = profile.trail || null;
@@ -141,7 +156,7 @@ export function StudyProvider({ children }) {
         const activated = profile.activated ?? false;
         activatedRef.current = activated;
         const placed = trail ? place({ ...DEFAULT }, trail.steps[trail.cursor]?.ref || trail.origin) : DEFAULT;
-        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, personal: personalArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
+        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, personal: personalArr, personalSubjects: personalSubjectsArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
         if (trail) track('study_resumed', { ref: trail.steps[trail.cursor]?.ref || trail.origin, subject_id: trail.subjectId, chain_id: trail.chainId });
       } catch (e) {
         console.error('Study hydration failed:', e);
@@ -283,7 +298,7 @@ export function StudyProvider({ children }) {
         // success from failure (no false-success toast before persistence).
         return base44.entities.PersonalPrecept.create({
           source_ref: p.source_ref, target_ref: p.target_ref, title: p.title || '',
-          explanation: p.explanation || '', subject_id: p.subject_id || null, chain_id: p.chain_id || null,
+          explanation: p.explanation || '', subject_id: p.subject_id || null, personal_subject_id: p.personal_subject_id || null, chain_id: p.chain_id || null,
           relationship_claim: p.relationship_claim || '', contextual_justification: p.contextual_justification || '',
           evidentiary_role: p.evidentiary_role || '', interpretive_confidence: p.interpretive_confidence || null,
           status: 'candidate',
@@ -318,6 +333,43 @@ export function StudyProvider({ children }) {
           .then(() => base44.entities.PersonalPrecept.update(id, patch))
           .then((rec) => { setState((s) => ({ ...s, personal: s.personal.map((p) => p.id === id ? mapPersonal(rec) : p) })); return rec; })
           .catch((e) => { console.error('Precept update failed:', e); return null; });
+      },
+      createPersonalSubject: ({ title, anchor_ref, description }) => {
+        const t = (title || '').trim();
+        if (!t) return Promise.resolve(null);
+        return base44.entities.PersonalSubject.create({ title: t, normalized_title: normTitle(t), anchor_ref: (anchor_ref || '').trim() || null, description: (description || '').trim() || null, status: 'active' })
+          .then((rec) => { setState((s) => ({ ...s, personalSubjects: [...s.personalSubjects, mapPersonalSubject(rec)] })); return rec; })
+          .catch((e) => { console.error('PersonalSubject create failed:', e); return null; });
+      },
+      renamePersonalSubject: (id, title) => {
+        const t = (title || '').trim();
+        if (!t) return Promise.resolve(null);
+        const beforeRec = stateRef.current.personalSubjects.find((s) => s.id === id);
+        return captureBefore({ entityType: 'PersonalSubject', record: beforeRec, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
+          .catch(() => null)
+          .then(() => base44.entities.PersonalSubject.update(id, { title: t, normalized_title: normTitle(t) }))
+          .then((rec) => { setState((s) => ({ ...s, personalSubjects: s.personalSubjects.map((x) => x.id === id ? mapPersonalSubject(rec) : x) })); return true; })
+          .catch((e) => { console.error('PersonalSubject rename failed:', e); return null; });
+      },
+      setArchivedPersonalSubject: (id, archived) => {
+        const beforeRec = stateRef.current.personalSubjects.find((s) => s.id === id);
+        return captureBefore({ entityType: 'PersonalSubject', record: beforeRec, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
+          .catch(() => null)
+          .then(() => base44.entities.PersonalSubject.update(id, { status: archived ? 'archived' : 'active' }))
+          .then((rec) => { setState((s) => ({ ...s, personalSubjects: s.personalSubjects.map((x) => x.id === id ? mapPersonalSubject(rec) : x) })); return true; })
+          .catch((e) => { console.error('PersonalSubject archive failed:', e); return null; });
+      },
+      deletePersonalSubject: (id) => {
+        const beforeRec = stateRef.current.personalSubjects.find((s) => s.id === id);
+        if (!beforeRec) return;
+        captureBefore({ entityType: 'PersonalSubject', record: beforeRec, operation: 'soft_delete', mutationId: genMutationId(), userId: userIdRef.current })
+          .then((snap) => {
+            if (!snap) return; // snapshot must succeed; do not soft delete
+            base44.entities.PersonalSubject.update(id, { deleted_at: Date.now(), deleted_by: userIdRef.current })
+              .then(() => setState((s) => ({ ...s, personalSubjects: s.personalSubjects.filter((x) => x.id !== id) })))
+              .catch((e) => console.error('PersonalSubject delete failed:', e));
+          })
+          .catch((e) => console.error('PersonalSubject snapshot failed:', e));
       },
       setFontSize: (fontSize) => {
         setState((s) => ({ ...s, settings: { ...s.settings, fontSize } }));
@@ -458,7 +510,7 @@ export function StudyProvider({ children }) {
   }, []);
 
   return (
-    <StudyContext.Provider value={{ state, actions, insightsOpen, setInsightsOpen, inspectorTab, setInspectorTab, knowledgeHandoff, dismissKnowledgeHandoff: actions.dismissKnowledgeHandoff, hydrating }}>
+    <StudyContext.Provider value={{ state, actions, insightsOpen, setInsightsOpen, inspectorTab, setInspectorTab, knowledgeHandoff, dismissKnowledgeHandoff: actions.dismissKnowledgeHandoff, hydrating, personalSubjects: state.personalSubjects, createPersonalSubject: actions.createPersonalSubject, renamePersonalSubject: actions.renamePersonalSubject, setArchivedPersonalSubject: actions.setArchivedPersonalSubject, deletePersonalSubject: actions.deletePersonalSubject }}>
       {children}
     </StudyContext.Provider>
   );

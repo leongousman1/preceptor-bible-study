@@ -51,7 +51,11 @@
     },
     "subject_id": {
       "type": "string",
-      "description": "Optional curated Subject context. A Scripture connection does not need a Subject to be saved."
+      "description": "Optional curated Subject context (admin-curated Subject entity). Strictly curated references only \u2014 never a personal subject id."
+    },
+    "personal_subject_id": {
+      "type": "string",
+      "description": "Optional user-owned PersonalSubject context. Distinct from curated subject_id; never overloads it."
     },
     "chain_id": {
       "type": "string"

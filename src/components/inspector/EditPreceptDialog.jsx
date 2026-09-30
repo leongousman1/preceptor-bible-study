@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Pencil } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { useStudy } from '@/lib/StudyContext';
-import { useCurated } from '@/lib/useCurated';
+import SubjectSelector from '@/components/inspector/SubjectSelector';
 
 const FIELD = 'w-full rounded-lg bg-canvas border border-hairline px-3 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-gold';
 const AREA = `${FIELD} py-2`;
@@ -12,7 +12,6 @@ const STATUSES = ['candidate', 'under_review', 'validated', 'rejected', 'uncerta
 
 export default function EditPreceptDialog({ precept }) {
   const { actions } = useStudy();
-  const { subjects } = useCurated();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({});
   const [error, setError] = useState('');
@@ -28,6 +27,7 @@ export default function EditPreceptDialog({ precept }) {
         source_interpretation: precept.source_interpretation || '',
         target_interpretation: precept.target_interpretation || '',
         subject_id: precept.subject_id || '',
+        personal_subject_id: precept.personal_subject_id || '',
         status: precept.status || 'candidate',
       });
       setError('');
@@ -62,6 +62,7 @@ export default function EditPreceptDialog({ precept }) {
       source_interpretation: f.source_interpretation.trim(),
       target_interpretation: f.target_interpretation.trim(),
       subject_id: f.subject_id || null,
+      personal_subject_id: f.personal_subject_id || null,
       status: f.status,
     });
     setOpen(false);
@@ -113,11 +114,8 @@ export default function EditPreceptDialog({ precept }) {
           </div>
           <div>
             <label className={LABEL}>Subject (optional)</label>
-            <select value={f.subject_id || ''} onChange={set('subject_id')} className={`${FIELD} h-11 mt-1`} aria-label="Subject (optional)">
-              <option value="">No subject</option>
-              {subjects.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-            </select>
-            <p className="text-[12px] text-ink-muted mt-1">A Scripture connection does not need a Subject to be saved.</p>
+            <SubjectSelector personalSubjectId={f.personal_subject_id} subjectId={f.subject_id}
+              onChange={({ personalSubjectId: ps, subjectId: cs }) => setF((s) => ({ ...s, personal_subject_id: ps, subject_id: cs }))} />
           </div>
           <div>
             <label className={LABEL}>Status</label>

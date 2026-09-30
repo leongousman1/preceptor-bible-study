@@ -4,6 +4,7 @@ const ENTITIES = [
   'StudyNote',
   'StudyBookmark',
   'PersonalPrecept',
+  'PersonalSubject',
   'SavedTrail',
   'SavedKnowledge',
   'StudyProfile',

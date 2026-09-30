@@ -9,10 +9,16 @@ import EditPreceptDialog from '@/components/inspector/EditPreceptDialog';
 const STATUS_LABEL = { candidate: 'Candidate', under_review: 'Under review', validated: 'Validated', rejected: 'Rejected', uncertain: 'Uncertain', superseded: 'Superseded', active: 'Active', retired: 'Retired' };
 
 export default function PreceptItem({ p, dir, fromRef }) {
-  const { actions } = useStudy();
+  const { state, actions } = useStudy();
   const { subjects, chains } = useCurated();
   const other = dir === 'out' ? p.target_ref : p.source_ref;
   const subject = subjects.find((s) => s.id === p.subject_id);
+  // Personal subjects resolve from the user's own state (includes archived,
+  // which remain resolvable by id even after archiving). A deleted subject
+  // simply resolves to undefined — the precept shows no subject label.
+  const personalSubject = (state.personalSubjects || []).find((s) => s.id === p.personal_subject_id);
+  const subjectLabel = personalSubject ? personalSubject.title : subject?.title;
+  const subjectIsPersonal = !!personalSubject;
   const chain = chains.find((c) => c.id === p.chain_id);
   const curated = p.provenance !== 'personal';
 
@@ -27,7 +33,14 @@ export default function PreceptItem({ p, dir, fromRef }) {
           {curated ? <ShieldCheck className="w-3.5 h-3.5" /> : <User className="w-3.5 h-3.5" />} {curated ? 'Curated' : 'Personal'}
         </span>
       </div>
-      {(subject || chain) && <div className="text-xs text-ink-muted mt-1">{[subject?.title, chain?.title].filter(Boolean).join(' · ')}</div>}
+      {(subjectLabel || chain) && (
+        <div className="text-xs text-ink-muted mt-1 flex items-center gap-1.5 flex-wrap">
+          {subjectLabel && (
+            <span className={subjectIsPersonal ? 'border border-ember/40 text-ember px-1.5 py-0.5 rounded' : ''}>{subjectLabel}{subjectIsPersonal ? ' · personal' : ''}</span>
+          )}
+          {chain && <span>{chain.title}</span>}
+        </div>
+      )}
       {!curated && p.status && <div className="text-xs text-ink-muted mt-1">Status: {STATUS_LABEL[p.status] || p.status}</div>}
       {p.explanation && <p className="font-body text-sm text-ink mt-2 leading-relaxed">{p.explanation}</p>}
       <div className="flex gap-2 mt-3">

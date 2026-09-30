@@ -4,6 +4,7 @@ const ALLOWED = new Set([
   'StudyNote',
   'StudyBookmark',
   'PersonalPrecept',
+  'PersonalSubject',
   'SavedTrail',
   'SavedKnowledge',
   'StudyProfile',

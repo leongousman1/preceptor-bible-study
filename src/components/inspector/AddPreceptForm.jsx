@@ -1,21 +1,22 @@
 import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
-import { useCurated, useAllPrecepts } from '@/lib/useCurated';
+import { useAllPrecepts } from '@/lib/useCurated';
 import { parseReference, verseRef } from '@/lib/bible';
 import { useToast } from '@/components/ui/use-toast';
+import SubjectSelector from '@/components/inspector/SubjectSelector';
 
 const FIELD = 'w-full rounded-lg bg-canvas border border-hairline px-3 text-base md:text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-gold';
 
 export default function AddPreceptForm({ sourceRef }) {
   const { actions } = useStudy();
-  const { subjects } = useCurated();
   const all = useAllPrecepts();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState('');
   const [explanation, setExplanation] = useState('');
   const [subjectId, setSubjectId] = useState('');
+  const [personalSubjectId, setPersonalSubjectId] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -29,9 +30,9 @@ export default function AddPreceptForm({ sourceRef }) {
     if (all.some((p) => p.source_ref === sourceRef && p.target_ref === targetRef)) return setError('This precept already exists.');
     setSubmitting(true);
     try {
-      await actions.addPrecept({ source_ref: sourceRef, target_ref: targetRef, explanation: explanation.trim(), subject_id: subjectId || null });
+      await actions.addPrecept({ source_ref: sourceRef, target_ref: targetRef, explanation: explanation.trim(), subject_id: subjectId || null, personal_subject_id: personalSubjectId || null });
       toast({ title: 'Precept saved', description: `${sourceRef} → ${targetRef}` });
-      setOpen(false); setTarget(''); setExplanation(''); setSubjectId(''); setError('');
+      setOpen(false); setTarget(''); setExplanation(''); setSubjectId(''); setPersonalSubjectId(''); setError('');
     } catch (err) {
       console.error('Precept save failed:', err);
       // Do not close/reset on failure — preserve entered values for retry.
@@ -56,11 +57,8 @@ export default function AddPreceptForm({ sourceRef }) {
       <textarea value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder="Why these connect (optional)" rows={3} aria-label="Explanation" className={`${FIELD} py-2`} />
       <div>
         <label className="text-[12px] uppercase tracking-[0.16em] text-ink-muted">Subject (optional)</label>
-        <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} className={`${FIELD} h-11 mt-1`} aria-label="Subject (optional)">
-          <option value="">No subject</option>
-          {subjects.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-        </select>
-        <p className="text-[12px] text-ink-muted mt-1">A Scripture connection does not need a Subject to be saved.</p>
+        <SubjectSelector personalSubjectId={personalSubjectId} subjectId={subjectId}
+          onChange={({ personalSubjectId: ps, subjectId: cs }) => { setPersonalSubjectId(ps); setSubjectId(cs); }} />
       </div>
       {error && <p className="text-sm text-ember" role="alert">{error}</p>}
       <div className="flex gap-2">

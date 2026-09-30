@@ -8,11 +8,12 @@
         "StudyNote",
         "StudyBookmark",
         "PersonalPrecept",
+        "PersonalSubject",
         "SavedTrail",
         "SavedKnowledge",
         "StudyProfile"
       ],
-      "description": "The entity type this snapshot captures a prior state of. Whitelisted to the six critical user-data entities."
+      "description": "The entity type this snapshot captures a prior state of. Whitelisted to the critical user-data entities."
     },
     "original_id": {
       "type": "string",
