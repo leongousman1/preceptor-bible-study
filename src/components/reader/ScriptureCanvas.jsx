@@ -55,6 +55,10 @@ export default function ScriptureCanvas() {
   const startVerse = plan && plan.current_book === book && plan.current_chapter === chapter
     ? (plan.current_verse || 1) : 1;
 
+  const autoPlayRef = useRef(null);
+  const [followingAudio, setFollowingAudio] = useState(true);
+  const audioScrollRef = useRef(null);
+
   const centerVerse = useCallback((n) => {
     const el = document.getElementById(`v-${n}`);
     const scroller = el?.closest('[data-scroll]');
@@ -68,10 +72,6 @@ export default function ScriptureCanvas() {
     if (plan && isDailyChapter) savePosition(book, chapter, n);
     if (followingAudio) centerVerse(n);
   }, [plan, isDailyChapter, book, chapter, savePosition, followingAudio, centerVerse]);
-
-  const autoPlayRef = useRef(null);
-  const [followingAudio, setFollowingAudio] = useState(true);
-  const audioScrollRef = useRef(null);
   const onChapterEnd = useCallback(() => {
     if (!plan) return;
     const ref = `${book} ${chapter}`;
