@@ -5,14 +5,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 // Verse-by-verse playback so the canonical resume anchor stays
 // book + chapter + verse (no timestamps, no separate audio-progress model).
 // All progress flows through the existing ReadingPlan via onVerseStart.
-// Active speech is cancelled on unmount/navigation so the Reader never leaks
-// audio and never mutates the Study Trail.
+// While speech is actively playing, request a Screen Wake Lock when available
+// so mobile devices do not auto-sleep and interrupt browser speech playback.
 
 export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
   const supported =
     typeof window !== 'undefined' &&
     'speechSynthesis' in window &&
     typeof window.SpeechSynthesisUtterance !== 'undefined';
+  const keepAwakeSupported =
+    typeof navigator !== 'undefined' &&
+    'wakeLock' in navigator;
 
   const [state, setState] = useState('idle'); // idle | playing | paused
   const [currentVerse, setCurrentVerse] = useState(null);
@@ -23,10 +26,46 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
   const onChapterEndRef = useRef(onChapterEnd);
   const rateRef = useRef(1);
   const cancelledRef = useRef(false);
+  const stateRef = useRef('idle');
+  const wakeLockRef = useRef(null);
 
   useEffect(() => { versesRef.current = verses || []; }, [verses]);
   useEffect(() => { onVerseStartRef.current = onVerseStart; }, [onVerseStart]);
   useEffect(() => { onChapterEndRef.current = onChapterEnd; }, [onChapterEnd]);
+  useEffect(() => { stateRef.current = state; }, [state]);
+
+  const releaseWakeLock = useCallback(async () => {
+    const lock = wakeLockRef.current;
+    wakeLockRef.current = null;
+    if (!lock) return;
+    try { await lock.release(); } catch { /* best-effort browser capability */ }
+  }, []);
+
+  const requestWakeLock = useCallback(async () => {
+    if (!keepAwakeSupported || typeof document === 'undefined') return;
+    if (document.visibilityState !== 'visible' || wakeLockRef.current) return;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      wakeLockRef.current = lock;
+      lock.addEventListener('release', () => {
+        if (wakeLockRef.current === lock) wakeLockRef.current = null;
+      });
+    } catch {
+      // Wake Lock can be denied by the browser or OS. Audio still works while
+      // the page remains active; resume logic below recovers a lost TTS queue.
+    }
+  }, [keepAwakeSupported]);
+
+  useEffect(() => {
+    if (!keepAwakeSupported || typeof document === 'undefined') return undefined;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && stateRef.current === 'playing') {
+        requestWakeLock();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [keepAwakeSupported, requestWakeLock]);
 
   const speakIndex = useCallback((i) => {
     const list = versesRef.current;
@@ -34,6 +73,7 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
     if (!list.length || i >= list.length) {
       setState('idle');
       setCurrentVerse(null);
+      releaseWakeLock();
       onChapterEndRef.current && onChapterEndRef.current();
       return;
     }
@@ -45,7 +85,7 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
     u.onend = () => { if (!cancelledRef.current) speakIndex(i + 1); };
     u.onerror = () => { if (!cancelledRef.current) speakIndex(i + 1); };
     window.speechSynthesis.speak(u);
-  }, []);
+  }, [releaseWakeLock]);
 
   const play = useCallback((fromVerse) => {
     if (!supported) return;
@@ -55,19 +95,20 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
     let start = list.findIndex((v) => v.n === fromVerse);
     if (start < 0) start = 0;
     setState('playing');
+    requestWakeLock();
     speakIndex(start);
-  }, [supported, speakIndex]);
+  }, [supported, requestWakeLock, speakIndex]);
 
   const pause = useCallback(() => {
     if (!supported) return;
     window.speechSynthesis.pause();
     setState('paused');
-  }, [supported]);
+    releaseWakeLock();
+  }, [supported, releaseWakeLock]);
 
   const resume = useCallback(() => {
     if (!supported) return;
-    // If the utterance queue was lost (reload / long idle), restart from the
-    // persisted verse instead of resuming a dead queue.
+    requestWakeLock();
     if (!window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
       const fromV = currentVerse ?? (versesRef.current[0] && versesRef.current[0].n);
       cancelledRef.current = false;
@@ -78,7 +119,7 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
     }
     window.speechSynthesis.resume();
     setState('playing');
-  }, [supported, currentVerse, speakIndex]);
+  }, [supported, currentVerse, requestWakeLock, speakIndex]);
 
   const stop = useCallback(() => {
     if (!supported) return;
@@ -86,7 +127,8 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
     window.speechSynthesis.cancel();
     setState('idle');
     setCurrentVerse(null);
-  }, [supported]);
+    releaseWakeLock();
+  }, [supported, releaseWakeLock]);
 
   const setRate = useCallback((r) => {
     rateRef.current = r;
@@ -97,10 +139,13 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
     }
   }, [state, currentVerse, play]);
 
-  // Cancel any active speech when the Reader unmounts.
   useEffect(() => () => {
-    if (supported) { cancelledRef.current = true; window.speechSynthesis.cancel(); }
-  }, [supported]);
+    if (supported) {
+      cancelledRef.current = true;
+      window.speechSynthesis.cancel();
+    }
+    releaseWakeLock();
+  }, [supported, releaseWakeLock]);
 
-  return { supported, state, currentVerse, rate, setRate, play, pause, resume, stop };
+  return { supported, keepAwakeSupported, state, currentVerse, rate, setRate, play, pause, resume, stop };
 }
