@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.51';
 import { reconcileByEmail } from "../../shared/whop.ts";
+import { resolvePlan } from "../../shared/planPolicy.ts";
 
 // checkEntitlement — returns trusted server-side entitlement state for the
 // authenticated user. Supports reconciliation in both directions:
@@ -20,6 +21,7 @@ export default async function (req) {
     if (user.role === "admin") {
       return Response.json({
         entitled: true,
+        plan: resolvePlan(null, user.role),
         status: "admin",
         membership_id: null,
         cancel_at_period_end: false,
@@ -48,6 +50,7 @@ export default async function (req) {
     const entitled = !!(ent && ent.status === "active");
     return Response.json({
       entitled,
+      plan: resolvePlan(ent, user.role),
       status: ent ? ent.status : null,
       membership_id: ent ? ent.whop_membership_id : null,
       cancel_at_period_end: ent ? !!ent.cancel_at_period_end : false,

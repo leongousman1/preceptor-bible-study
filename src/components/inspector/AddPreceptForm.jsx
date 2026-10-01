@@ -5,6 +5,7 @@ import { useAllPrecepts } from '@/lib/useCurated';
 import { parseReference, verseRef } from '@/lib/bible';
 import { useToast } from '@/components/ui/use-toast';
 import SubjectSelector from '@/components/inspector/SubjectSelector';
+import { RESOURCES } from '@/lib/planPolicy';
 
 const FIELD = 'w-full rounded-lg bg-canvas border border-hairline px-3 text-base md:text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-gold';
 const AREA = `${FIELD} py-2`;
@@ -49,9 +50,11 @@ export default function AddPreceptForm({ sourceRef }) {
     if (!evidentiaryRole) return setError('Choose a relationship / evidentiary role.');
     if (!contribution.trim()) return setError('Describe what the target contributes.');
     if (!retrievalOrigin) return setError('Choose how you found this target.');
+    const cap = actions.checkCreate(RESOURCES.PERSONAL_PRECEPT);
+    if (!cap.allowed) return;
     setSubmitting(true);
     try {
-      await actions.addPrecept({
+      const rec = await actions.addPrecept({
         source_ref: sourceRef, target_ref: targetRef,
         evidentiary_role: evidentiaryRole,
         target_contribution: contribution.trim(),
@@ -60,6 +63,7 @@ export default function AddPreceptForm({ sourceRef }) {
         title: title.trim() || null,
         subject_id: subjectId || null, personal_subject_id: personalSubjectId || null,
       });
+      if (!rec) return;
       toast({ title: 'Candidate connection saved', description: `${sourceRef} → ${targetRef}` });
       setOpen(false); reset();
     } catch (err) {

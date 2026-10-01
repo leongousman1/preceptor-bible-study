@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { Card, SectionLabel } from '@/components/ui/study';
 import PersonalSubjectCard from '@/components/library/PersonalSubjectCard';
+import { RESOURCES } from '@/lib/planPolicy';
 
 const FIELD = 'w-full rounded-lg bg-canvas border border-hairline px-3 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-gold';
 
@@ -10,7 +11,7 @@ const FIELD = 'w-full rounded-lg bg-canvas border border-hairline px-3 text-sm t
 // PersonalSubjects. Active subjects first; archived still shown (resolvable,
 // excluded from assignment selectors). Curated Subjects remain untouched below.
 export default function PersonalSubjectSection({ openId, onToggle }) {
-  const { personalSubjects } = useStudy();
+  const { personalSubjects, checkCreate } = useStudy();
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
   const [anchor, setAnchor] = useState('');
@@ -22,6 +23,8 @@ export default function PersonalSubjectSection({ openId, onToggle }) {
 
   const submit = async () => {
     if (!title.trim() || busy) return;
+    const cap = checkCreate(RESOURCES.PERSONAL_SUBJECT);
+    if (!cap.allowed) return;
     setBusy(true);
     const rec = await createPersonalSubject({ title, anchor_ref: anchor, description: desc });
     setBusy(false);

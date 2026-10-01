@@ -5,6 +5,7 @@ import TopBar from '@/components/layout/TopBar';
 import { useStudy } from '@/lib/StudyContext';
 import { useAuth } from '@/lib/AuthContext';
 import OnboardingChooser from '@/components/onboarding/OnboardingChooser';
+import UpgradePrompt from '@/components/UpgradePrompt';
 
 export default function AppLayout() {
   const { hydrating } = useStudy();
@@ -32,6 +33,7 @@ export default function AppLayout() {
         </main>
       </div>
       {showOnboarding && <OnboardingChooser onClose={closeOnboarding} />}
+      <UpgradePrompt />
     </div>
   );
 }

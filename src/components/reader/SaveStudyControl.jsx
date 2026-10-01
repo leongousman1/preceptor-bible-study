@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import DeleteSavedStudyDialog from '@/components/reader/DeleteSavedStudyDialog';
 import RenameSavedStudyDialog from '@/components/reader/RenameSavedStudyDialog';
+import { RESOURCES } from '@/lib/planPolicy';
 
 // Split-button Save control: main "Save Study" opens an explicit save form
 // that names exactly which active study is being saved; the caret opens a
@@ -38,9 +39,12 @@ export default function SaveStudyControl() {
 
   const submit = async () => {
     if (!title.trim() || saving) return;
+    const cap = actions.checkCreate(RESOURCES.SAVED_TRAIL);
+    if (!cap.allowed) return;
     setSaving(true);
-    await actions.saveTrail(title);
+    const rec = await actions.saveTrail(title);
     setSaving(false);
+    if (!rec) return;
     setTitle('');
     setSaveOpen(false);
   };

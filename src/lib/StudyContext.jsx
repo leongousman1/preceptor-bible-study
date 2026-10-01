@@ -4,6 +4,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { parseReference } from '@/lib/bible';
 import { track } from '@/lib/telemetry';
 import { captureBefore, captureBeforeThrottled, genMutationId } from '@/lib/recoverySnapshot';
+import { useEntitlement } from '@/lib/EntitlementContext';
+import { canCreate, getLimit, RESOURCES } from '@/lib/planPolicy';
 
 const DEFAULT = {
   reading: { book: 'John', chapter: 1, verse: null },
@@ -80,11 +82,13 @@ const StudyContext = createContext(null);
 
 export function StudyProvider({ children }) {
   const { user } = useAuth();
+  const { plan } = useEntitlement();
   const [state, setState] = useState(DEFAULT);
   const [hydrating, setHydrating] = useState(true);
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState('precepts');
   const [knowledgeHandoff, setKnowledgeHandoff] = useState(false);
+  const [upgradePrompt, setUpgradePrompt] = useState(null);
 
   const profileId = useRef(null);
   const activatedRef = useRef(false);
@@ -96,9 +100,11 @@ export function StudyProvider({ children }) {
   const stateRef = useRef(state);
   const profileTimer = useRef(null);
   const userIdRef = useRef(null);
+  const planRef = useRef(null);
 
   useEffect(() => { stateRef.current = state; }, [state]);
   useEffect(() => { userIdRef.current = user?.id || null; }, [user?.id]);
+  useEffect(() => { planRef.current = plan; }, [plan]);
 
   // Hydrate account-scoped data on sign-in; clear on sign-out.
   useEffect(() => {
@@ -326,6 +332,10 @@ export function StudyProvider({ children }) {
       addPrecept: (p) => {
         const key = `${p.source_ref}|${p.target_ref}`;
         if (preceptCreating.current.has(key)) return Promise.resolve(null);
+        if (!canCreate(planRef.current, RESOURCES.PERSONAL_PRECEPT, stateRef.current.personal.length)) {
+          setUpgradePrompt({ resource: RESOURCES.PERSONAL_PRECEPT, limit: getLimit(planRef.current, RESOURCES.PERSONAL_PRECEPT), count: stateRef.current.personal.length, plan: planRef.current });
+          return Promise.resolve(null);
+        }
         preceptCreating.current.add(key);
         // Returns the create promise so callers can await it and distinguish
         // success from failure (no false-success toast before persistence).
@@ -371,6 +381,10 @@ export function StudyProvider({ children }) {
       createPersonalSubject: ({ title, anchor_ref, description }) => {
         const t = (title || '').trim();
         if (!t) return Promise.resolve(null);
+        if (!canCreate(planRef.current, RESOURCES.PERSONAL_SUBJECT, stateRef.current.personalSubjects.length)) {
+          setUpgradePrompt({ resource: RESOURCES.PERSONAL_SUBJECT, limit: getLimit(planRef.current, RESOURCES.PERSONAL_SUBJECT), count: stateRef.current.personalSubjects.length, plan: planRef.current });
+          return Promise.resolve(null);
+        }
         return base44.entities.PersonalSubject.create({ title: t, normalized_title: normTitle(t), anchor_ref: (anchor_ref || '').trim() || null, description: (description || '').trim() || null, status: 'active' })
           .then((rec) => { setState((s) => ({ ...s, personalSubjects: [...s.personalSubjects, mapPersonalSubject(rec)] })); return rec; })
           .catch((e) => { console.error('PersonalSubject create failed:', e); return null; });
@@ -412,6 +426,10 @@ export function StudyProvider({ children }) {
       saveTrail: (title) => {
         const t = stateRef.current.trail;
         if (!t || !title?.trim()) return Promise.resolve(null);
+        if (!canCreate(planRef.current, RESOURCES.SAVED_TRAIL, stateRef.current.savedTrails.length)) {
+          setUpgradePrompt({ resource: RESOURCES.SAVED_TRAIL, limit: getLimit(planRef.current, RESOURCES.SAVED_TRAIL), count: stateRef.current.savedTrails.length, plan: planRef.current });
+          return Promise.resolve(null);
+        }
         const payload = {
           title: title.trim(),
           origin: t.origin,
@@ -544,11 +562,21 @@ export function StudyProvider({ children }) {
       clearKnowledgeReview: () => setState((s) => ({ ...s, knowledgeReviewId: null })),
       focusConclude: () => { setInsightsOpen(true); setInspectorTab('conclude'); },
       dismissKnowledgeHandoff: () => setKnowledgeHandoff(false),
+      checkCreate: (resource) => {
+        const s = stateRef.current;
+        const count = resource === RESOURCES.PERSONAL_PRECEPT ? s.personal.length
+          : resource === RESOURCES.SAVED_TRAIL ? s.savedTrails.length
+          : resource === RESOURCES.PERSONAL_SUBJECT ? s.personalSubjects.length : 0;
+        const allowed = canCreate(planRef.current, resource, count);
+        if (!allowed) setUpgradePrompt({ resource, limit: getLimit(planRef.current, resource), count, plan: planRef.current });
+        return { allowed, limit: getLimit(planRef.current, resource), count, plan: planRef.current, resource };
+      },
+      dismissUpgradePrompt: () => setUpgradePrompt(null),
     };
   }, []);
 
   return (
-    <StudyContext.Provider value={{ state, actions, insightsOpen, setInsightsOpen, inspectorTab, setInspectorTab, knowledgeHandoff, dismissKnowledgeHandoff: actions.dismissKnowledgeHandoff, hydrating, personalSubjects: state.personalSubjects, createPersonalSubject: actions.createPersonalSubject, renamePersonalSubject: actions.renamePersonalSubject, setArchivedPersonalSubject: actions.setArchivedPersonalSubject, deletePersonalSubject: actions.deletePersonalSubject }}>
+    <StudyContext.Provider value={{ state, actions, insightsOpen, setInsightsOpen, inspectorTab, setInspectorTab, knowledgeHandoff, dismissKnowledgeHandoff: actions.dismissKnowledgeHandoff, hydrating, personalSubjects: state.personalSubjects, createPersonalSubject: actions.createPersonalSubject, renamePersonalSubject: actions.renamePersonalSubject, setArchivedPersonalSubject: actions.setArchivedPersonalSubject, deletePersonalSubject: actions.deletePersonalSubject, upgradePrompt, dismissUpgradePrompt: actions.dismissUpgradePrompt, checkCreate: actions.checkCreate, plan }}>
       {children}
     </StudyContext.Provider>
   );

@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import { StudyProvider } from '@/lib/StudyContext';
+import { EntitlementProvider } from '@/lib/EntitlementContext';
 import { ReadingPlanProvider } from '@/lib/useReadingPlan';
 import AppLayout from '@/components/layout/AppLayout';
 import Study from '@/pages/Study';
@@ -90,11 +91,13 @@ function App() {
       <QueryClientProvider client={queryClientInstance}>
         <Router>
           <ScrollToTop />
-          <StudyProvider>
-            <ReadingPlanProvider>
-              <AuthenticatedApp />
-            </ReadingPlanProvider>
-          </StudyProvider>
+          <EntitlementProvider>
+            <StudyProvider>
+              <ReadingPlanProvider>
+                <AuthenticatedApp />
+              </ReadingPlanProvider>
+            </StudyProvider>
+          </EntitlementProvider>
         </Router>
         <Toaster />
       </QueryClientProvider>
