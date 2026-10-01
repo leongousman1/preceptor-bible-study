@@ -49,7 +49,7 @@ export default function AudioBar({
 
   return (
     <div
-      className="fixed z-50 left-3 right-3 bottom-[calc(5.4rem+env(safe-area-inset-bottom))] md:left-auto md:right-5 md:bottom-5 md:w-[26rem] h-14 rounded-2xl border border-hairline bg-surface/95 backdrop-blur shadow-[0_14px_45px_rgba(0,0,0,0.55)] px-2.5 flex items-center gap-2"
+      className="hidden md:flex fixed z-50 left-3 right-3 bottom-[calc(5.4rem+env(safe-area-inset-bottom))] md:left-auto md:right-5 md:bottom-5 md:w-[26rem] h-14 rounded-2xl border border-hairline bg-surface/95 backdrop-blur shadow-[0_14px_45px_rgba(0,0,0,0.55)] px-2.5 flex items-center gap-2"
       role="region"
       aria-label="Daily Reading audio player"
     >

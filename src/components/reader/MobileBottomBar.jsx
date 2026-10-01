@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { Search, Sparkles } from 'lucide-react';
+import { Search, Sparkles, Play, Pause, Square } from 'lucide-react';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { useStudy } from '@/lib/StudyContext';
 import { verseRef } from '@/lib/bible';
 import TranslationSelect from '@/components/layout/TranslationSelect';
 import SearchResults from '@/components/search/SearchResults';
+import { useAudioSessionStore } from '@/lib/audioSessionStore';
 
 export default function MobileBottomBar() {
   const { state, setInsightsOpen } = useStudy();
   const selRef = state.selected ? verseRef(state.reading.book, state.reading.chapter, state.selected) : null;
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState('');
+  const audio = useAudioSessionStore();
 
   return (
     <>
@@ -19,9 +21,28 @@ export default function MobileBottomBar() {
           <Search className="w-5 h-5" />
         </button>
         <TranslationSelect className="h-12" />
-        <button onClick={() => setInsightsOpen(true)} aria-label={`Preceptor Insights${selRef ? ` · ${selRef}` : ''}`} className="flex-1 h-12 rounded-xl bg-gold text-canvas font-semibold flex items-center justify-center gap-2 shadow-[0_0_30px_-8px_rgba(212,163,89,0.7)]">
-          <Sparkles className="w-5 h-5" /> Insights
-        </button>
+        {audio.active ? (
+          <div className="flex-1 h-12 rounded-xl bg-gold text-canvas flex items-center px-2 gap-2 shadow-[0_0_30px_-8px_rgba(212,163,89,0.7)] min-w-0">
+            <button
+              onClick={audio.state === 'playing' ? audio.onPause : audio.onResume}
+              aria-label={audio.state === 'playing' ? 'Pause Bible audio' : 'Resume Bible audio'}
+              className="w-9 h-9 rounded-lg bg-canvas/15 flex items-center justify-center shrink-0"
+            >
+              {audio.state === 'playing' ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+            </button>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="text-[11px] font-semibold truncate">{audio.chapterRef}{audio.currentVerse ? ` · v${audio.currentVerse}` : ''}</div>
+              <div className="text-[9px] opacity-80 truncate">{audio.mode === 'media' ? 'Lock-screen audio test' : 'Device voice'}</div>
+            </div>
+            <button onClick={audio.onStop} aria-label="Stop Bible audio" className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
+              <Square className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <button onClick={() => setInsightsOpen(true)} aria-label={`Preceptor Insights${selRef ? ` · ${selRef}` : ''}`} className="flex-1 h-12 rounded-xl bg-gold text-canvas font-semibold flex items-center justify-center gap-2 shadow-[0_0_30px_-8px_rgba(212,163,89,0.7)]">
+            <Sparkles className="w-5 h-5" /> Insights
+          </button>
+        )}
       </div>
       <Drawer open={searchOpen} onOpenChange={setSearchOpen}>
         <DrawerContent className="bg-surface border-hairline text-ink h-[85vh]">

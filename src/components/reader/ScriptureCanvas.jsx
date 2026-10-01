@@ -9,7 +9,8 @@ import { verseRef } from '@/lib/bible';
 import { track } from '@/lib/telemetry';
 import ChapterHeader from '@/components/reader/ChapterHeader';
 import VerseLine from '@/components/reader/VerseLine';
-import { useBibleSpeech } from '@/lib/useBibleSpeech';
+import { useFreeBibleAudio } from '@/lib/useFreeBibleAudio';
+import { setAudioSession, clearAudioSession } from '@/lib/audioSessionStore';
 import AudioBar from '@/components/reader/AudioBar';
 
 export default function ScriptureCanvas() {
@@ -88,7 +89,7 @@ export default function ScriptureCanvas() {
     }
   }, [plan, book, chapter, markComplete, parseChapterRef, actions]);
 
-  const speech = useBibleSpeech({ verses, onVerseStart, onChapterEnd });
+  const speech = useFreeBibleAudio({ book, chapter, verses, chapterRef, onVerseStart, onChapterEnd });
 
 
   useEffect(() => {
@@ -108,6 +109,28 @@ export default function ScriptureCanvas() {
     setFollowingAudio(true);
     if (speech.currentVerse) centerVerse(speech.currentVerse);
   }, [speech.currentVerse, centerVerse]);
+
+
+  useEffect(() => {
+    const active = speech.state === 'playing' || speech.state === 'paused';
+    if (!active) {
+      clearAudioSession();
+      return undefined;
+    }
+    setAudioSession({
+      active: true,
+      state: speech.state,
+      chapterRef,
+      currentVerse: speech.currentVerse,
+      rate: speech.rate,
+      mode: speech.mode,
+      mediaSessionSupported: speech.mediaSessionSupported,
+      onPause: speech.pause,
+      onResume: speech.resume,
+      onStop: speech.stop,
+    });
+    return () => clearAudioSession();
+  }, [speech.state, speech.currentVerse, speech.rate, speech.mode, speech.mediaSessionSupported, speech.pause, speech.resume, speech.stop, chapterRef]);
 
   // Stop audio on a manual chapter change (skip during auto-continue).
   useEffect(() => {
