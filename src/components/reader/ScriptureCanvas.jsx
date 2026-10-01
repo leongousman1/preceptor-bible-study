@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { AlertTriangle, RotateCw } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { useReadingPlan } from '@/lib/useReadingPlan';
@@ -9,10 +9,12 @@ import { verseRef } from '@/lib/bible';
 import { track } from '@/lib/telemetry';
 import ChapterHeader from '@/components/reader/ChapterHeader';
 import VerseLine from '@/components/reader/VerseLine';
+import { useBibleSpeech } from '@/lib/useBibleSpeech';
+import AudioBar from '@/components/reader/AudioBar';
 
 export default function ScriptureCanvas() {
   const { state, actions, setInsightsOpen } = useStudy();
-  const { plan, savePosition } = useReadingPlan();
+  const { plan, savePosition, markComplete, parseChapterRef } = useReadingPlan();
   const isMobile = useIsMobile();
   const { book, chapter, verse } = state.reading;
   const { data, isLoading, isError, refetch } = useChapter(book, chapter);
@@ -39,9 +41,74 @@ export default function ScriptureCanvas() {
     track('passage_opened', { ref: `${book} ${chapter}` });
   }, [data, book, chapter]);
 
+  // --- Daily Reading audio (browser TTS, verse-by-verse) ---
+  // Audio shares the SAME ReadingPlan progress as manual reading; there is no
+  // separate audio-progress model. Trail-safe: only writes ReadingPlan, never
+  // the Study Trail. Controls render only for today's assigned / resume chapter.
+  const verses = useMemo(() => (data?.verses || []).map((v) => ({ n: v.verse, text: v.text })), [data]);
+  const chapterRef = `${book} ${chapter}`;
+  const isDailyChapter = !!plan && (
+    (plan.today_assigned || []).includes(chapterRef) ||
+    (plan.current_book === book && plan.current_chapter === chapter)
+  );
+  const startVerse = plan && plan.current_book === book && plan.current_chapter === chapter
+    ? (plan.current_verse || 1) : 1;
+
+  const onVerseStart = useCallback((n) => {
+    if (plan && isDailyChapter) savePosition(book, chapter, n);
+    const el = document.getElementById(`v-${n}`);
+    const scroller = el?.closest('[data-scroll]');
+    if (scroller && el) scroller.scrollTo({ top: el.offsetTop - scroller.clientHeight / 2 + el.offsetHeight / 2, behavior: 'smooth' });
+  }, [plan, isDailyChapter, book, chapter, savePosition]);
+
+  const autoPlayRef = useRef(null);
+  const onChapterEnd = useCallback(() => {
+    if (!plan) return;
+    const ref = `${book} ${chapter}`;
+    const assigned = plan.today_assigned || [];
+    const completed = plan.today_completed || [];
+    if (!assigned.includes(ref)) return; // non-assigned chapter: stop, don't mark
+    markComplete(ref); // deduped internally — never double-increments
+    const next = assigned.find((a) => a !== ref && !completed.includes(a));
+    if (next) {
+      const r = parseChapterRef(next);
+      if (r) { autoPlayRef.current = { book: r.book, chapter: r.chapter }; actions.goToChapter(r.book, r.chapter, null); }
+    }
+  }, [plan, book, chapter, markComplete, parseChapterRef, actions]);
+
+  const speech = useBibleSpeech({ verses, onVerseStart, onChapterEnd });
+
+  // Stop audio on a manual chapter change (skip during auto-continue).
+  useEffect(() => {
+    if (autoPlayRef.current) return;
+    if (speech.state === 'playing' || speech.state === 'paused') speech.stop();
+  }, [book, chapter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-continue: begin verse 1 when the next assigned chapter finishes loading.
+  useEffect(() => {
+    if (!data || !autoPlayRef.current) return;
+    if (autoPlayRef.current.book === book && autoPlayRef.current.chapter === chapter) {
+      autoPlayRef.current = null;
+      speech.play(1);
+    }
+  }, [data, book, chapter]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <article className="px-4 md:px-12 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-16 max-w-3xl">
       <ChapterHeader />
+      {isDailyChapter && (
+        <AudioBar
+          supported={speech.supported}
+          state={speech.state}
+          currentVerse={speech.currentVerse}
+          rate={speech.rate}
+          onPlay={() => speech.play(startVerse)}
+          onPause={speech.pause}
+          onResume={speech.resume}
+          onStop={speech.stop}
+          onRate={speech.setRate}
+        />
+      )}
       {isLoading && (
         <div className="space-y-4" aria-label="Loading chapter">
           {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-5 rounded bg-surface animate-pulse" style={{ width: `${70 + ((i * 13) % 30)}%` }} />)}
