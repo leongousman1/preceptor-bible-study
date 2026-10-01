@@ -7,6 +7,7 @@ import DeletePreceptButton from '@/components/inspector/DeletePreceptButton';
 import EditPreceptDialog from '@/components/inspector/EditPreceptDialog';
 
 const STATUS_LABEL = { candidate: 'Candidate', under_review: 'Under review', validated: 'Validated', rejected: 'Rejected', uncertain: 'Uncertain', superseded: 'Superseded', active: 'Active', retired: 'Retired' };
+const RETRIEVAL_LABEL = { MEMORY: 'My memory', EXISTING_PRECEPT: 'Existing precept / backlink', SEARCH: 'Search', CROSS_REFERENCE: 'Cross-reference', SUBJECT_OR_CHAIN: 'Subject / chain', OTHER: 'Other' };
 
 export default function PreceptItem({ p, dir, fromRef }) {
   const { state, actions } = useStudy();
@@ -41,7 +42,16 @@ export default function PreceptItem({ p, dir, fromRef }) {
           {chain && <span>{chain.title}</span>}
         </div>
       )}
-      {!curated && p.status && <div className="text-xs text-ink-muted mt-1">Status: {STATUS_LABEL[p.status] || p.status}</div>}
+      {!curated && p.status && <div className="text-xs text-ink-muted mt-1">Status: <span className={p.status === 'validated' ? 'text-gold' : ''}>{STATUS_LABEL[p.status] || p.status}</span>{p.status === 'candidate' && <span className="text-ink-muted"> · not validated</span>}</div>}
+      {!curated && (p.evidentiary_role || p.target_contribution || p.retrieval_origin || p.trigger || p.title) && (
+        <div className="mt-2 space-y-1 text-xs text-ink-muted">
+          {p.title && <div className="text-ink font-medium">{p.title}</div>}
+          {p.evidentiary_role && <div><span className="text-ink">Relationship:</span> {p.evidentiary_role}</div>}
+          {p.target_contribution && <div><span className="text-ink">Target contribution:</span> {p.target_contribution}</div>}
+          {p.retrieval_origin && <div><span className="text-ink">Retrieval:</span> {RETRIEVAL_LABEL[p.retrieval_origin] || p.retrieval_origin}</div>}
+          {p.trigger && <div><span className="text-ink">Trigger:</span> {p.trigger}</div>}
+        </div>
+      )}
       {p.explanation && <p className="font-body text-sm text-ink mt-2 leading-relaxed">{p.explanation}</p>}
       <div className="flex gap-2 mt-3">
         <button onClick={() => actions.followPrecept(fromRef, startVerseRef(other), { subjectId: p.subject_id, chainId: p.chain_id })}

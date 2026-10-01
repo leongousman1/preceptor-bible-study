@@ -62,6 +62,7 @@ const mapPersonal = (p) => ({
   contextual_justification: p.contextual_justification || '', evidentiary_role: p.evidentiary_role || '',
   interpretive_confidence: p.interpretive_confidence || null,
   source_interpretation: p.source_interpretation || '', target_interpretation: p.target_interpretation || '',
+  target_contribution: p.target_contribution || '', retrieval_origin: p.retrieval_origin || '', trigger: p.trigger || '',
   subject_id: p.subject_id || null, personal_subject_id: p.personal_subject_id || null,
   chain_id: p.chain_id || null, provenance: 'personal', status: p.status || 'candidate',
   created: ts(p.created_date), updated: ts(p.updated_date),
@@ -333,6 +334,7 @@ export function StudyProvider({ children }) {
           explanation: p.explanation || '', subject_id: p.subject_id || null, personal_subject_id: p.personal_subject_id || null, chain_id: p.chain_id || null,
           relationship_claim: p.relationship_claim || '', contextual_justification: p.contextual_justification || '',
           evidentiary_role: p.evidentiary_role || '', interpretive_confidence: p.interpretive_confidence || null,
+          target_contribution: p.target_contribution || '', retrieval_origin: p.retrieval_origin || null, trigger: p.trigger || null,
           status: 'candidate',
         })
           .then((rec) => {

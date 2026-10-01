@@ -9,6 +9,15 @@ const AREA = `${FIELD} py-2`;
 const LABEL = 'text-[12px] uppercase tracking-[0.16em] text-ink-muted';
 const CONFIDENCE = ['Textually Explicit', 'Strongly Supported', 'Reasonable', 'Tentative', 'Open Question'];
 const STATUSES = ['candidate', 'under_review', 'validated', 'rejected', 'uncertain', 'superseded', 'active', 'retired'];
+const ROLE_OPTIONS = ['Supports / Parallel', 'Defines / Clarifies', 'Contrasts / Remedy', 'Cause / Effect', 'Quotation / Fulfillment', 'Identity / Role', 'Parallel Narrative', 'Other'];
+const RETRIEVAL_OPTIONS = [
+  { value: 'MEMORY', label: 'My memory' },
+  { value: 'EXISTING_PRECEPT', label: 'Existing precept / backlink' },
+  { value: 'SEARCH', label: 'Search' },
+  { value: 'CROSS_REFERENCE', label: 'Cross-reference' },
+  { value: 'SUBJECT_OR_CHAIN', label: 'Subject / chain' },
+  { value: 'OTHER', label: 'Other' },
+];
 
 export default function EditPreceptDialog({ precept }) {
   const { actions } = useStudy();
@@ -19,10 +28,14 @@ export default function EditPreceptDialog({ precept }) {
   useEffect(() => {
     if (open) {
       setF({
+        title: precept.title || '',
         explanation: precept.explanation || '',
         relationship_claim: precept.relationship_claim || '',
         contextual_justification: precept.contextual_justification || '',
         evidentiary_role: precept.evidentiary_role || '',
+        target_contribution: precept.target_contribution || '',
+        retrieval_origin: precept.retrieval_origin || '',
+        trigger: precept.trigger || '',
         interpretive_confidence: precept.interpretive_confidence || '',
         source_interpretation: precept.source_interpretation || '',
         target_interpretation: precept.target_interpretation || '',
@@ -54,10 +67,14 @@ export default function EditPreceptDialog({ precept }) {
     const v = validate();
     if (v) { setError(v); return; }
     actions.updatePrecept(precept.id, {
+      title: f.title.trim() || null,
       explanation: f.explanation.trim(),
       relationship_claim: f.relationship_claim.trim(),
       contextual_justification: f.contextual_justification.trim(),
       evidentiary_role: f.evidentiary_role.trim(),
+      target_contribution: f.target_contribution.trim(),
+      retrieval_origin: f.retrieval_origin || null,
+      trigger: f.trigger.trim() || null,
       interpretive_confidence: f.interpretive_confidence || null,
       source_interpretation: f.source_interpretation.trim(),
       target_interpretation: f.target_interpretation.trim(),
@@ -69,6 +86,8 @@ export default function EditPreceptDialog({ precept }) {
   };
 
   const showReviewQ = f.status === 'under_review' || f.status === 'validated';
+  // Preserve a non-standard existing evidentiary_role so the select displays it.
+  const roleOpts = Array.from(new Set([...ROLE_OPTIONS, f.evidentiary_role].filter(Boolean)));
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -77,10 +96,36 @@ export default function EditPreceptDialog({ precept }) {
       </button>
       <DialogContent className="bg-surface border-hairline text-ink max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display">Edit personal precept</DialogTitle>
+          <DialogTitle className="font-display">Edit candidate connection</DialogTitle>
           <p className="text-sm text-ink-muted">{precept.source_ref} → {precept.target_ref}</p>
         </DialogHeader>
         <div className="space-y-3">
+          <div>
+            <label className={LABEL}>Short title</label>
+            <input value={f.title || ''} onChange={set('title')} placeholder="A short label for this connection" aria-label="Short title" className={`${FIELD} h-11 mt-1`} />
+          </div>
+          <div>
+            <label className={LABEL}>Relationship / evidentiary role</label>
+            <select value={f.evidentiary_role || ''} onChange={set('evidentiary_role')} className={`${FIELD} h-11 mt-1`} aria-label="Relationship / evidentiary role">
+              <option value="">— select —</option>
+              {roleOpts.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={LABEL}>Target contribution</label>
+            <textarea value={f.target_contribution || ''} onChange={set('target_contribution')} rows={3} placeholder="What does the target passage add to the source passage or active claim?" aria-label="Target contribution" className={`${AREA} mt-1`} />
+          </div>
+          <div>
+            <label className={LABEL}>Retrieval origin</label>
+            <select value={f.retrieval_origin || ''} onChange={set('retrieval_origin')} className={`${FIELD} h-11 mt-1`} aria-label="Retrieval origin">
+              <option value="">— select —</option>
+              {RETRIEVAL_OPTIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={LABEL}>Trigger</label>
+            <input value={f.trigger || ''} onChange={set('trigger')} placeholder="What made you connect these? e.g. shared phrase, same idea, quotation" aria-label="Trigger" className={`${FIELD} h-11 mt-1`} />
+          </div>
           <div>
             <label className={LABEL}>Relationship claim</label>
             <input value={f.relationship_claim || ''} onChange={set('relationship_claim')} placeholder="The propositional claim this connection makes" aria-label="Relationship claim" className={`${FIELD} h-11 mt-1`} />
@@ -92,10 +137,6 @@ export default function EditPreceptDialog({ precept }) {
           <div>
             <label className={LABEL}>Contextual justification</label>
             <textarea value={f.contextual_justification || ''} onChange={set('contextual_justification')} rows={3} placeholder="Why the claim holds in context" aria-label="Contextual justification" className={`${AREA} mt-1`} />
-          </div>
-          <div>
-            <label className={LABEL}>Evidentiary role</label>
-            <input value={f.evidentiary_role || ''} onChange={set('evidentiary_role')} placeholder="How the target verse functions as evidence" aria-label="Evidentiary role" className={`${FIELD} h-11 mt-1`} />
           </div>
           <div>
             <label className={LABEL}>Source passage interpretation</label>

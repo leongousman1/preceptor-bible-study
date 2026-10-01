@@ -28,7 +28,27 @@
     },
     "evidentiary_role": {
       "type": "string",
-      "description": "How the target verse functions as evidence (e.g. direct support, contrast, type, fulfillment). Required to mark the relationship validated."
+      "description": "How the target verse functions as evidence / the relationship type (e.g. Supports / Parallel, Defines / Clarifies, Contrasts / Remedy, Cause / Effect, Quotation / Fulfillment, Identity / Role, Parallel Narrative, Other). Required to mark the relationship validated."
+    },
+    "target_contribution": {
+      "type": "string",
+      "description": "What the target passage adds to the source passage or active claim. Distinct from relationship_claim, contextual_justification, and local source/target interpretations. Captured at candidate creation."
+    },
+    "retrieval_origin": {
+      "type": "string",
+      "enum": [
+        "MEMORY",
+        "EXISTING_PRECEPT",
+        "SEARCH",
+        "CROSS_REFERENCE",
+        "SUBJECT_OR_CHAIN",
+        "OTHER"
+      ],
+      "description": "How the candidate target was found (not whether it is valid). MEMORY=memory, EXISTING_PRECEPT=existing precept/backlink, SEARCH=search, CROSS_REFERENCE=cross-reference, SUBJECT_OR_CHAIN=subject/chain, OTHER=other."
+    },
+    "trigger": {
+      "type": "string",
+      "description": "Optional: what made the user connect these passages (e.g. shared phrase, same idea, opposite condition, quotation, person/role, cause/effect)."
     },
     "interpretive_confidence": {
       "type": "string",
