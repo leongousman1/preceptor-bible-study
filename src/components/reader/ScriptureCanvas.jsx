@@ -95,18 +95,12 @@ export default function ScriptureCanvas() {
     if (speech.state !== 'playing') return undefined;
     const scroller = audioScrollRef.current || document.querySelector('[data-scroll]');
     if (!scroller) return undefined;
-    let ignoreUntil = 0;
-    const onScroll = () => {
-      const now = Date.now();
-      if (now < ignoreUntil) return;
-      setFollowingAudio(false);
-    };
-    const onTouchStart = () => { ignoreUntil = 0; setFollowingAudio(false); };
-    scroller.addEventListener('scroll', onScroll, { passive: true });
-    scroller.addEventListener('touchstart', onTouchStart, { passive: true });
+    const stopFollowing = () => setFollowingAudio(false);
+    scroller.addEventListener('touchstart', stopFollowing, { passive: true });
+    scroller.addEventListener('wheel', stopFollowing, { passive: true });
     return () => {
-      scroller.removeEventListener('scroll', onScroll);
-      scroller.removeEventListener('touchstart', onTouchStart);
+      scroller.removeEventListener('touchstart', stopFollowing);
+      scroller.removeEventListener('wheel', stopFollowing);
     };
   }, [speech.state]);
 
