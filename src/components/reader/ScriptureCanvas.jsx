@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, RotateCw } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { useReadingPlan } from '@/lib/useReadingPlan';
@@ -54,14 +54,23 @@ export default function ScriptureCanvas() {
   const startVerse = plan && plan.current_book === book && plan.current_chapter === chapter
     ? (plan.current_verse || 1) : 1;
 
-  const onVerseStart = useCallback((n) => {
-    if (plan && isDailyChapter) savePosition(book, chapter, n);
+  const centerVerse = useCallback((n) => {
     const el = document.getElementById(`v-${n}`);
     const scroller = el?.closest('[data-scroll]');
-    if (scroller && el) scroller.scrollTo({ top: el.offsetTop - scroller.clientHeight / 2 + el.offsetHeight / 2, behavior: 'smooth' });
-  }, [plan, isDailyChapter, book, chapter, savePosition]);
+    if (scroller && el) {
+      audioScrollRef.current = scroller;
+      scroller.scrollTo({ top: el.offsetTop - scroller.clientHeight / 2 + el.offsetHeight / 2, behavior: 'smooth' });
+    }
+  }, []);
+
+  const onVerseStart = useCallback((n) => {
+    if (plan && isDailyChapter) savePosition(book, chapter, n);
+    if (followingAudio) centerVerse(n);
+  }, [plan, isDailyChapter, book, chapter, savePosition, followingAudio, centerVerse]);
 
   const autoPlayRef = useRef(null);
+  const [followingAudio, setFollowingAudio] = useState(true);
+  const audioScrollRef = useRef(null);
   const onChapterEnd = useCallback(() => {
     if (!plan) return;
     const ref = `${book} ${chapter}`;
@@ -80,6 +89,31 @@ export default function ScriptureCanvas() {
   }, [plan, book, chapter, markComplete, parseChapterRef, actions]);
 
   const speech = useBibleSpeech({ verses, onVerseStart, onChapterEnd });
+
+
+  useEffect(() => {
+    if (speech.state !== 'playing') return undefined;
+    const scroller = audioScrollRef.current || document.querySelector('[data-scroll]');
+    if (!scroller) return undefined;
+    let ignoreUntil = 0;
+    const onScroll = () => {
+      const now = Date.now();
+      if (now < ignoreUntil) return;
+      setFollowingAudio(false);
+    };
+    const onTouchStart = () => { ignoreUntil = 0; setFollowingAudio(false); };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    scroller.addEventListener('touchstart', onTouchStart, { passive: true });
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('touchstart', onTouchStart);
+    };
+  }, [speech.state]);
+
+  const returnToAudio = useCallback(() => {
+    setFollowingAudio(true);
+    if (speech.currentVerse) centerVerse(speech.currentVerse);
+  }, [speech.currentVerse, centerVerse]);
 
   // Stop audio on a manual chapter change (skip during auto-continue).
   useEffect(() => {
@@ -107,7 +141,9 @@ export default function ScriptureCanvas() {
           currentVerse={speech.currentVerse}
           chapterRef={chapterRef}
           rate={speech.rate}
-          onPlay={() => speech.play(startVerse)}
+          following={followingAudio}
+          onFollow={returnToAudio}
+          onPlay={() => { setFollowingAudio(true); speech.play(startVerse); }}
           onPause={speech.pause}
           onResume={speech.resume}
           onStop={speech.stop}
