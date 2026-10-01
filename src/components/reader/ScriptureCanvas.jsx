@@ -94,13 +94,15 @@ export default function ScriptureCanvas() {
   }, [data, book, chapter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <article className="px-4 md:px-12 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-16 max-w-3xl">
+    <article className="px-4 md:px-12 pb-[calc(11rem+env(safe-area-inset-bottom))] md:pb-24 max-w-3xl">
       <ChapterHeader />
       {isDailyChapter && (
         <AudioBar
           supported={speech.supported}
+          keepAwakeSupported={speech.keepAwakeSupported}
           state={speech.state}
           currentVerse={speech.currentVerse}
+          chapterRef={chapterRef}
           rate={speech.rate}
           onPlay={() => speech.play(startVerse)}
           onPause={speech.pause}
