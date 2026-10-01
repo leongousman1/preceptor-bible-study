@@ -9,7 +9,7 @@ import { verseRef } from '@/lib/bible';
 import { track } from '@/lib/telemetry';
 import ChapterHeader from '@/components/reader/ChapterHeader';
 import VerseLine from '@/components/reader/VerseLine';
-import { useBibleAudio } from '@/lib/useBibleAudio';
+import { useBibleSpeech } from '@/lib/useBibleSpeech';
 import AudioBar from '@/components/reader/AudioBar';
 
 export default function ScriptureCanvas() {
@@ -41,10 +41,10 @@ export default function ScriptureCanvas() {
     track('passage_opened', { ref: `${book} ${chapter}` });
   }, [data, book, chapter]);
 
-  // --- Daily Reading audio ---
-  // Preferred path is real media audio so iOS can keep playing when the screen
-  // locks and expose native media controls. Browser speech remains the fail-safe.
-  // Both paths share the SAME ReadingPlan progress and never mutate Study Trails.
+  // --- Daily Reading audio (browser TTS, verse-by-verse) ---
+  // Audio shares the SAME ReadingPlan progress as manual reading; there is no
+  // separate audio-progress model. Trail-safe: only writes ReadingPlan, never
+  // the Study Trail. Controls render only for today's assigned / resume chapter.
   const verses = useMemo(() => (data?.verses || []).map((v) => ({ n: v.verse, text: v.text })), [data]);
   const chapterRef = `${book} ${chapter}`;
   const isDailyChapter = !!plan && (
@@ -79,18 +79,20 @@ export default function ScriptureCanvas() {
     }
   }, [plan, book, chapter, markComplete, parseChapterRef, actions]);
 
-  const audio = useBibleAudio({ verses, chapterRef, onVerseStart, onChapterEnd });
+  const speech = useBibleSpeech({ verses, onVerseStart, onChapterEnd });
 
+  // Stop audio on a manual chapter change (skip during auto-continue).
   useEffect(() => {
     if (autoPlayRef.current) return;
-    if (audio.state === 'playing' || audio.state === 'paused' || audio.state === 'loading') audio.stop();
+    if (speech.state === 'playing' || speech.state === 'paused') speech.stop();
   }, [book, chapter]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Auto-continue: begin verse 1 when the next assigned chapter finishes loading.
   useEffect(() => {
     if (!data || !autoPlayRef.current) return;
     if (autoPlayRef.current.book === book && autoPlayRef.current.chapter === chapter) {
       autoPlayRef.current = null;
-      audio.play(1);
+      speech.play(1);
     }
   }, [data, book, chapter]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -99,20 +101,17 @@ export default function ScriptureCanvas() {
       <ChapterHeader />
       {isDailyChapter && (
         <AudioBar
-          supported={audio.supported}
-          keepAwakeSupported={audio.keepAwakeSupported}
-          backgroundReady={audio.backgroundReady}
-          mediaSessionSupported={audio.mediaSessionSupported}
-          mode={audio.mode}
-          state={audio.state}
-          currentVerse={audio.currentVerse}
+          supported={speech.supported}
+          keepAwakeSupported={speech.keepAwakeSupported}
+          state={speech.state}
+          currentVerse={speech.currentVerse}
           chapterRef={chapterRef}
-          rate={audio.rate}
-          onPlay={() => audio.play(startVerse)}
-          onPause={audio.pause}
-          onResume={audio.resume}
-          onStop={audio.stop}
-          onRate={audio.setRate}
+          rate={speech.rate}
+          onPlay={() => speech.play(startVerse)}
+          onPause={speech.pause}
+          onResume={speech.resume}
+          onStop={speech.stop}
+          onRate={speech.setRate}
         />
       )}
       {isLoading && (
