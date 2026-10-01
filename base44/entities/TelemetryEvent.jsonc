@@ -30,11 +30,27 @@
     },
     "result_type": {
       "type": "string",
-      "description": "For search events: scripture|subject|precept|verse|note"
+      "description": "For search events: scripture|subject|precept|verse|note|worldview-topic"
     },
     "result_count": {
       "type": "number",
       "description": "For search_performed: total results shown"
+    },
+    "worldview_topic_id": {
+      "type": "string",
+      "description": "For worldview telemetry: the WorldviewTopic id when relevant. Non-sensitive internal reference only."
+    },
+    "worldview_claim_id": {
+      "type": "string",
+      "description": "For worldview telemetry: the WorldviewClaim id when relevant. Non-sensitive internal reference only."
+    },
+    "evidence_type": {
+      "type": "string",
+      "description": "For worldview_evidence_opened / worldview_objection_opened: the controlled evidence_type. Never private content."
+    },
+    "stance": {
+      "type": "string",
+      "description": "For worldview_evidence_opened / worldview_objection_opened: the evidence stance (SUPPORTS|CHALLENGES|CONTEXTUAL|NEUTRAL)."
     },
     "error_category": {
       "type": "string",

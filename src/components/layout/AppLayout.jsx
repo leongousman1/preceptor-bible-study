@@ -1,11 +1,23 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import IconRail from '@/components/layout/IconRail';
 import TopBar from '@/components/layout/TopBar';
 import { useStudy } from '@/lib/StudyContext';
+import { useAuth } from '@/lib/AuthContext';
+import OnboardingChooser from '@/components/onboarding/OnboardingChooser';
 
 export default function AppLayout() {
   const { hydrating } = useStudy();
+  const { user } = useAuth();
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  useEffect(() => {
+    if (!user?.id || hydrating) return;
+    if (!localStorage.getItem(`bp_onboarded_${user.id}`)) setShowOnboarding(true);
+  }, [user?.id, hydrating]);
+  const closeOnboarding = () => {
+    if (user?.id) localStorage.setItem(`bp_onboarded_${user.id}`, '1');
+    setShowOnboarding(false);
+  };
   return (
     <div className="h-[100dvh] flex bg-canvas text-ink font-ui overflow-hidden">
       <IconRail />
@@ -19,6 +31,7 @@ export default function AppLayout() {
           ) : <Outlet />}
         </main>
       </div>
+      {showOnboarding && <OnboardingChooser onClose={closeOnboarding} />}
     </div>
   );
 }

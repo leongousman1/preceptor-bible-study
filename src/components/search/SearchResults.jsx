@@ -4,6 +4,7 @@ import { parseReference, formatRef, verseRef, startVerseRef } from '@/lib/bible'
 import { useStudy } from '@/lib/StudyContext';
 import { useCurated, useAllPrecepts } from '@/lib/useCurated';
 import { useChapter } from '@/lib/useChapter';
+import { useTopics } from '@/lib/useWorldview';
 import ResultGroup, { ResultRow } from '@/components/search/ResultGroup';
 import { track } from '@/lib/telemetry';
 
@@ -15,6 +16,8 @@ export default function SearchResults({ query, onPick }) {
   const { state, actions } = useStudy();
   const { subjects, chains, isLoading: curatedLoading } = useCurated();
   const precepts = useAllPrecepts();
+  const { items: wvTopics } = useTopics();
+  const topicById = useMemo(() => Object.fromEntries(wvTopics.map((t) => [t.id, t])), [wvTopics]);
   const { book, chapter } = state.reading;
   const { data } = useChapter(book, chapter);
   const q = query.trim();
@@ -22,7 +25,7 @@ export default function SearchResults({ query, onPick }) {
   const go = (fn, path = '/', meta = {}) => { if (meta.type) track('search_result_selected', { result_type: meta.type, ref: meta.ref ?? null, subject_id: meta.subject_id ?? null }); fn(); navigate(path); onPick?.(); };
 
   useEffect(() => {
-    const total = (ref ? 1 : 0) + subj.length + prec.length + chainRes.length + savedTrails.length + knowledge.length + notes.length + verses.length;
+    const total = (ref ? 1 : 0) + subj.length + prec.length + chainRes.length + savedTrails.length + knowledge.length + notes.length + verses.length + topicMatches.length;
     track('search_performed', { result_count: total });
   }, []);
 
@@ -32,13 +35,15 @@ export default function SearchResults({ query, onPick }) {
   const prec = q.length > 1 ? precepts.filter((p) => [p.source_ref, p.target_ref, p.title, p.explanation, p.claim, p.justification].some((t) => t?.toLowerCase().includes(ql))).slice(0, 6) : [];
   const subjectById = useMemo(() => Object.fromEntries(subjects.map((s) => [s.id, s])), [subjects]);
   const chainRes = q.length > 1 ? chains.filter((c) => [c.title, c.summary, c.anchor_ref].some((t) => t?.toLowerCase().includes(ql))).slice(0, 6) : [];
+  const topicMatches = q.length > 1 ? wvTopics.filter((t) => [t.title, t.question, t.intro].some((f) => f?.toLowerCase().includes(ql))).slice(0, 6) : [];
   const savedTrails = q.length > 1 ? (() => {
     const tokens = normSearch(q).split(/\s+/).filter(Boolean);
     if (!tokens.length) return [];
     return (state.savedTrails || []).filter((st) => {
       const subjTitle = subjectById[st.subject_id]?.title || '';
+      const wvTitle = topicById[st.origin_worldview_topic_id]?.title || '';
       const refs = [st.origin, st.current_ref, ...(st.steps || []).map((s) => s.ref)];
-      const hay = normSearch([st.title, subjTitle, ...refs].join(' '));
+      const hay = normSearch([st.title, subjTitle, wvTitle, ...refs].join(' '));
       return tokens.every((tk) => hay.includes(tk));
     }).slice(0, 6);
   })() : [];
@@ -52,7 +57,7 @@ export default function SearchResults({ query, onPick }) {
   })() : [];
   const notes = q.length > 1 ? Object.values(state.notes).filter((n) => n.text.toLowerCase().includes(ql)).slice(0, 6) : [];
   const verses = q.length > 2 ? (data?.verses || []).filter((v) => v.text.toLowerCase().includes(ql)).slice(0, 6) : [];
-  const nothing = !ref && !subj.length && !prec.length && !chainRes.length && !savedTrails.length && !knowledge.length && !notes.length && !verses.length;
+  const nothing = !ref && !subj.length && !prec.length && !chainRes.length && !savedTrails.length && !knowledge.length && !notes.length && !verses.length && !topicMatches.length;
 
   return (
     <div className="py-2">
@@ -77,6 +82,11 @@ export default function SearchResults({ query, onPick }) {
           )}
         </ResultGroup>
       )}
+      {topicMatches.length > 0 && (
+        <ResultGroup label="Big Questions">
+          {topicMatches.map((t) => <ResultRow key={t.id} title={t.title} meta={t.question || 'Big Question'} onClick={() => go(() => {}, `/worldview/${t.slug}`, { type: 'worldview-topic' })} />)}
+        </ResultGroup>
+      )}
       {subj.length > 0 && (
         <ResultGroup label="Subjects">
           {subj.map((s) => <ResultRow key={s.id} title={s.title} meta={`Anchor · ${s.anchor_ref}`} onClick={() => go(() => {}, `/library?s=${s.slug}`, { type: 'subject', subject_id: s.id })} />)}
@@ -98,7 +108,8 @@ export default function SearchResults({ query, onPick }) {
         <ResultGroup label="Saved trails">
           {savedTrails.map((st) => {
             const subjTitle = subjectById[st.subject_id]?.title;
-            const meta = subjTitle ? `Saved trail · ${subjTitle}` : 'Saved trail';
+            const wvTitle = topicById[st.origin_worldview_topic_id]?.title;
+            const meta = wvTitle ? `Big Question · ${wvTitle}` : (subjTitle ? `Saved trail · ${subjTitle}` : 'Saved trail');
             return <ResultRow key={st.id} title={st.title} meta={meta} onClick={() => go(() => actions.reopenSavedTrail(st), '/', { type: 'saved-trail', ref: st.origin, subject_id: st.subject_id })} />;
           })}
         </ResultGroup>

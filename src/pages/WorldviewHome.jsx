@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import PageShell from '@/components/PageShell';
 import { useTopics } from '@/lib/useWorldview';
 import { Card } from '@/components/ui/study';
+import { track } from '@/lib/telemetry';
 
 export default function WorldviewHome() {
   const { items, loading } = useTopics();
+  const firedRef = useRef(false);
+  useEffect(() => { if (firedRef.current) return; firedRef.current = true; track('worldview_map_opened', {}); }, []);
   return (
     <PageShell eyebrow="Worldview" title="Big Questions" intro="Twelve foundational questions that frame a coherent Christian worldview. Each opens an investigation you can carry into the existing Study Trail — no second study engine.">
       {loading && <div className="h-24 rounded-lg bg-surface animate-pulse" />}

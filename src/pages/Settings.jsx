@@ -7,6 +7,7 @@ import { MessageSquare, Inbox, BookOpen, LogOut, Route, Trash2 } from 'lucide-re
 import { useNavigate } from 'react-router-dom';
 import FeedbackForm from '@/components/feedback/FeedbackForm';
 import SavedTrailRow from '@/components/settings/SavedTrailRow';
+import { useTopics } from '@/lib/useWorldview';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function Settings() {
@@ -15,6 +16,8 @@ export default function Settings() {
   const navigate = useNavigate();
   const size = state.settings.fontSize;
   const isAdmin = user?.role === 'admin';
+  const { items: wvTopics } = useTopics();
+  const topicById = wvTopics.length ? Object.fromEntries(wvTopics.map((t) => [t.id, t])) : {};
 
   return (
     <PageShell eyebrow="Settings" title="Reading & Study">
@@ -48,6 +51,7 @@ export default function Settings() {
                 <SavedTrailRow
                   key={st.id}
                   st={st}
+                  topicTitle={topicById[st.origin_worldview_topic_id]?.title}
                   onOpen={(s) => { actions.reopenSavedTrail(s); navigate('/'); }}
                   onRename={actions.renameSavedTrail}
                   onDelete={actions.deleteSavedTrail}

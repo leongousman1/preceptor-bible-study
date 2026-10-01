@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BookOpen, Sparkles } from 'lucide-react';
 import { Card, SectionLabel } from '@/components/ui/study';
 import EvidenceEvaluationControl from '@/components/worldview/EvidenceEvaluationControl';
+import { track } from '@/lib/telemetry';
 
 const TYPE_LABEL = {
   SCRIPTURE: 'Scripture', PRECEPT_CONNECTION: 'Precept Connection', REASON_PHILOSOPHY: 'Reason / Philosophy',
@@ -18,9 +19,21 @@ const stanceClass = {
 };
 const stateClass = { CANDIDATE: 'text-ink-muted', EXAMINED: 'text-gold', UNRESOLVED: 'text-ember' };
 
-export default function EvidenceCard({ evidence, onOpenRef }) {
+export default function EvidenceCard({ evidence, onOpenRef, topicId }) {
   const ev = evidence;
   const isAI = ev.evidence_type === 'AI_SUGGESTION' || ev.provenance === 'ai-suggestion';
+  const firedRef = useRef(false);
+  useEffect(() => {
+    if (firedRef.current) return;
+    firedRef.current = true;
+    const common = { worldview_topic_id: topicId || null, worldview_claim_id: ev.worldview_claim_id || null, evidence_type: ev.evidence_type || null, stance: ev.stance || null };
+    if (ev.stance === 'CHALLENGES') track('worldview_objection_opened', common);
+    else track('worldview_evidence_opened', common);
+  }, []);
+  const openScripture = () => {
+    track('worldview_scripture_opened', { worldview_topic_id: topicId || null, worldview_claim_id: ev.worldview_claim_id || null });
+    onOpenRef(ev.scripture_ref);
+  };
   return (
     <Card className="p-5">
       <div className="flex items-center gap-2 flex-wrap mb-2">
@@ -33,7 +46,7 @@ export default function EvidenceCard({ evidence, onOpenRef }) {
       {ev.summary && <p className="text-sm text-ink-muted mt-1 leading-relaxed">{ev.summary}</p>}
       <div className="flex flex-wrap items-center gap-3 mt-3 text-xs">
         {ev.scripture_ref && (
-          <button onClick={() => onOpenRef(ev.scripture_ref)} className="inline-flex items-center gap-1 text-gold hover:underline">
+          <button onClick={openScripture} className="inline-flex items-center gap-1 text-gold hover:underline">
             <BookOpen className="w-3 h-3" /> {ev.scripture_ref}
           </button>
         )}

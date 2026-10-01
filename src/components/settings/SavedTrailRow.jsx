@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pencil, Trash2, Check, X } from 'lucide-react';
 
 // One saved-trail row with inline rename. Preserves id/path/context on rename.
-export default function SavedTrailRow({ st, onOpen, onRename, onDelete }) {
+export default function SavedTrailRow({ st, onOpen, onRename, onDelete, topicTitle }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(st.title);
 
@@ -31,6 +31,7 @@ export default function SavedTrailRow({ st, onOpen, onRename, onDelete }) {
           <>
             <div className="font-display text-gold truncate">{st.title}</div>
             <div className="text-xs text-ink-muted truncate">From {st.origin} · {st.steps.length} steps</div>
+            {topicTitle && <div className="text-[11px] text-gold/80 truncate">Big Question · {topicTitle}</div>}
           </>
         )}
       </div>

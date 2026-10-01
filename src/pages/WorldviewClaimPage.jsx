@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Play, ArrowLeft } from 'lucide-react';
 import PageShell from '@/components/PageShell';
@@ -7,6 +7,7 @@ import { useTopics, useClaims, useEvidence } from '@/lib/useWorldview';
 import { parseReference } from '@/lib/bible';
 import { GoldButton, SectionLabel } from '@/components/ui/study';
 import EvidenceCard from '@/components/worldview/EvidenceCard';
+import { track } from '@/lib/telemetry';
 
 export default function WorldviewClaimPage() {
   const { topicSlug, claimId } = useParams();
@@ -18,8 +19,15 @@ export default function WorldviewClaimPage() {
   const claim = claims.find((c) => c.id === claimId);
   const { items: evidence, loading: evLoading } = useEvidence(claimId);
 
+  const openedRef = useRef(false);
+  useEffect(() => {
+    if (!claim || openedRef.current) return;
+    openedRef.current = true;
+    track('worldview_claim_opened', { worldview_topic_id: topic?.id || null, worldview_claim_id: claim.id });
+  }, [claim?.id]);
   const startStudy = (refStr) => {
     if (!refStr) return;
+    track('worldview_study_started', { worldview_topic_id: topic?.id || null, worldview_claim_id: claim?.id || null });
     actions.startStudy(refStr, { cause: 'worldview-claim', worldviewTopicId: topic?.id, worldviewClaimId: claim?.id });
     navigate('/');
   };
@@ -41,7 +49,7 @@ export default function WorldviewClaimPage() {
       {evLoading && <div className="h-16 rounded-lg bg-surface animate-pulse" />}
       {!evLoading && evidence.length === 0 && <p className="text-ink-muted">No evidence has been published for this claim yet.</p>}
       <div className="space-y-3">
-        {evidence.map((e) => <EvidenceCard key={e.id} evidence={e} onOpenRef={(ref) => {
+        {evidence.map((e) => <EvidenceCard key={e.id} evidence={e} topicId={topic?.id} onOpenRef={(ref) => {
           const r = parseReference(ref); if (!r) return;
           actions.goToChapter(r.book, r.chapter, r.verse); navigate('/');
         }} />)}

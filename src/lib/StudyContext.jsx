@@ -395,6 +395,7 @@ export function StudyProvider({ children }) {
             setState((s) => ({ ...s, savedTrails: [...s.savedTrails, { id: rec.id, ...payload, created: ts(rec.created_date), updated: ts(rec.updated_date) }], trail: s.trail ? { ...s.trail, savedTrailId: rec.id } : s.trail }));
             setKnowledgeHandoff(true);
             track('saved_trail_created', { ref: payload.origin, subject_id: payload.subject_id, chain_id: payload.chain_id });
+            if (payload.origin_worldview_topic_id) track('worldview_trail_saved', { worldview_topic_id: payload.origin_worldview_topic_id, worldview_claim_id: payload.origin_worldview_claim_id || null });
             return rec;
           })
           .catch((e) => { console.error('Save trail failed:', e); return null; });
@@ -411,6 +412,7 @@ export function StudyProvider({ children }) {
         scheduleProfileSave();
         base44.entities.SavedTrail.update(st.id, { last_opened_at: Date.now() }).catch(() => {});
         track('saved_trail_reopened', { ref: trail.steps[trail.cursor].ref, subject_id: trail.subjectId, chain_id: trail.chainId });
+        if (st.origin_worldview_topic_id) track('worldview_trail_retrieved', { worldview_topic_id: st.origin_worldview_topic_id, worldview_claim_id: st.origin_worldview_claim_id || null });
       },
       deleteSavedTrail: (id) => {
         const beforeRec = stateRef.current.savedTrails.find((t) => t.id === id);
