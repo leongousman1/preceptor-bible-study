@@ -56,11 +56,10 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
     }
   }, [keepAwakeSupported]);
 
-<<<<<<< ours
-=======
+
   // Wake locks are automatically released when a document becomes hidden.
   // Re-acquire when the user returns while playback is still active.
->>>>>>> theirs
+
   useEffect(() => {
     if (!keepAwakeSupported || typeof document === 'undefined') return undefined;
     const onVisibilityChange = () => {
@@ -114,11 +113,10 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
   const resume = useCallback(() => {
     if (!supported) return;
     requestWakeLock();
-<<<<<<< ours
-=======
+
     // If the utterance queue was lost (reload / long idle), restart from the
     // persisted verse instead of resuming a dead queue.
->>>>>>> theirs
+
     if (!window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
       const fromV = currentVerse ?? (versesRef.current[0] && versesRef.current[0].n);
       cancelledRef.current = false;
@@ -149,10 +147,9 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
     }
   }, [state, currentVerse, play]);
 
-<<<<<<< ours
-=======
+
   // Cancel active browser speech and release the wake lock when the Reader unmounts.
->>>>>>> theirs
+
   useEffect(() => () => {
     if (supported) {
       cancelledRef.current = true;
