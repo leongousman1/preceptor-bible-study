@@ -3,6 +3,7 @@ import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useStudy } from '@/lib/StudyContext';
 import StudyTrailBar from '@/components/reader/StudyTrailBar';
+import PrimaryActions from '@/components/home/PrimaryActions';
 import ScriptureCanvas from '@/components/reader/ScriptureCanvas';
 import MobileBottomBar from '@/components/reader/MobileBottomBar';
 import Inspector from '@/components/inspector/Inspector';
@@ -15,6 +16,7 @@ export default function Study() {
     <div className="h-full flex">
       <section data-scroll className="relative w-full md:w-[65%] h-full overflow-y-auto">
         <StudyTrailBar />
+        <PrimaryActions />
         <ScriptureCanvas />
       </section>
       {!isMobile && (
