@@ -4,6 +4,7 @@ import { BookOpen, Check, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { useReadingPlan } from '@/lib/useReadingPlan';
 import { useStudy } from '@/lib/StudyContext';
 import PageShell from '@/components/PageShell';
+import ReadingRewardSection from '@/components/reading/ReadingRewardSection';
 import { Eyebrow, PageHeading } from '@/components/ui/study';
 
 export default function DailyReading() {
@@ -140,6 +141,8 @@ export default function DailyReading() {
               <div className="h-full bg-gold/80 transition-all" style={{ width: `${pct}%` }} />
             </div>
           </div>
+
+          <ReadingRewardSection />
 
           <p className="text-xs text-ink-muted">Reading here never alters your Study Trail, notes, highlights, or bookmarks.</p>
         </div>

@@ -59,3 +59,10 @@ export const RESOURCE_META = {
 // Upgrade/manage URL — configure when the real Whop upgrade path is live.
 // Empty until then (we never hardcode a fake checkout). Reused by AccessRequired.
 export const UPGRADE_URL = '';
+
+// Reading Reward — launch-test hypotheses, not permanent business doctrine.
+// Single canonical source for threshold + reward amount (do not scatter 90/20).
+// Reward: one $20 annual renewal credit per membership year at >=90% completion;
+// non-transferable, not cash, not stackable with Founding/lifetime.
+export const READING_REWARD_THRESHOLD = 90;
+export const READING_REWARD_AMOUNT = 20;

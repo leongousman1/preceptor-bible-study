@@ -1,0 +1,76 @@
+{
+  "name": "ReadingReward",
+  "type": "object",
+  "properties": {
+    "reading_plan_id": {
+      "type": "string",
+      "description": "The ReadingPlan record this reward tracks. One reward per qualification period per plan."
+    },
+    "qualification_period_start": {
+      "type": "number",
+      "description": "Unix ms marking the start of the qualification (membership) period \u2014 derived from the plan's start_date."
+    },
+    "qualification_period_end": {
+      "type": "number",
+      "description": "Unix ms marking the end of the qualification period (start + 1 year)."
+    },
+    "completion_percentage": {
+      "type": "number",
+      "description": "Derived annual-plan completion percentage: completed_chapters_count / TOTAL_CHAPTERS * 100, rounded. Never counts app opens or streak days."
+    },
+    "qualification_threshold": {
+      "type": "number",
+      "description": "Completion percentage required to qualify (launch-test hypothesis: 90). Centralized in planPolicy."
+    },
+    "reward_amount": {
+      "type": "number",
+      "description": "Reward value in USD (launch-test hypothesis: 20). Annual renewal credit; not cash, not transferable, not stackable with Founding/lifetime."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "tracking",
+        "qualified",
+        "redeemed",
+        "expired"
+      ],
+      "default": "tracking",
+      "description": "Qualification lifecycle. tracking->qualified is one-way on recalculation noise (a qualified reward is not downgraded unless the plan itself is reset/replaced). redeemed/expired reserved for future redemption logic."
+    },
+    "qualified_at": {
+      "type": "number",
+      "description": "Unix ms when qualification was first reached. Absent while tracking."
+    },
+    "redeemed_at": {
+      "type": "number",
+      "description": "Unix ms when the reward was redeemed against a renewal. Reserved for future redemption."
+    },
+    "applied_renewal_id": {
+      "type": "string",
+      "description": "Identifier of the renewal the reward was applied to. Reserved for future redemption."
+    }
+  },
+  "required": [
+    "reading_plan_id",
+    "qualification_period_start",
+    "qualification_period_end",
+    "completion_percentage",
+    "qualification_threshold",
+    "reward_amount",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
