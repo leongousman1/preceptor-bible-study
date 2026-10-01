@@ -12,7 +12,8 @@
         "PersonalSubject",
         "SavedTrail",
         "SavedKnowledge",
-        "StudyProfile"
+        "StudyProfile",
+        "ReadingPlan"
       ],
       "description": "The entity type this snapshot captures a prior state of. Whitelisted to the critical user-data entities."
     },

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { AlertTriangle, RotateCw } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
+import { useReadingPlan } from '@/lib/useReadingPlan';
 import { useChapter } from '@/lib/useChapter';
 import { useAllPrecepts } from '@/lib/useCurated';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -11,6 +12,7 @@ import VerseLine from '@/components/reader/VerseLine';
 
 export default function ScriptureCanvas() {
   const { state, actions, setInsightsOpen } = useStudy();
+  const { plan, savePosition } = useReadingPlan();
   const isMobile = useIsMobile();
   const { book, chapter, verse } = state.reading;
   const { data, isLoading, isError, refetch } = useChapter(book, chapter);
@@ -60,7 +62,19 @@ export default function ScriptureCanvas() {
               <VerseLine key={v.verse} n={v.verse} text={v.text} fontSize={state.settings.fontSize}
                 selected={state.selected === v.verse} hasPrecepts={linked.has(v.verse)}
                 hasNote={!!state.notes[ref]} bookmarked={!!state.bookmarks[ref]} highlighted={state.highlights[ref]?.color || null}
-                onClick={() => { actions.selectVerse(v.verse); if (isMobile) setInsightsOpen(true); }} />
+                onClick={() => {
+                  actions.selectVerse(v.verse);
+                  if (isMobile) setInsightsOpen(true);
+                  // Trail-safe: persist Daily Reading resume position only when the
+                  // open chapter belongs to today's assignment or is the plan's
+                  // current chapter. Never touches the Study Trail.
+                  if (plan) {
+                    const ref = `${book} ${chapter}`;
+                    const isToday = (plan.today_assigned || []).includes(ref);
+                    const isCurrent = plan.current_book === book && plan.current_chapter === chapter;
+                    if (isToday || isCurrent) savePosition(book, chapter, v.verse);
+                  }
+                }} />
             );
           })}
         </div>

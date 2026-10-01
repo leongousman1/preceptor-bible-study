@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import { StudyProvider } from '@/lib/StudyContext';
+import { ReadingPlanProvider } from '@/lib/useReadingPlan';
 import AppLayout from '@/components/layout/AppLayout';
 import Study from '@/pages/Study';
 import Library from '@/pages/Library';
@@ -25,6 +26,7 @@ import EntitlementGate from '@/components/EntitlementGate';
 import WorldviewHome from '@/pages/WorldviewHome';
 import WorldviewTopicPage from '@/pages/WorldviewTopicPage';
 import WorldviewClaimPage from '@/pages/WorldviewClaimPage';
+import DailyReading from '@/pages/DailyReading';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -60,6 +62,7 @@ const AuthenticatedApp = () => {
         <Route element={<EntitlementGate />}>
           <Route element={<AppLayout />}>
             <Route path="/" element={<Study />} />
+            <Route path="/read" element={<DailyReading />} />
             <Route path="/worldview" element={<WorldviewHome />} />
             <Route path="/worldview/:topicSlug" element={<WorldviewTopicPage />} />
             <Route path="/worldview/:topicSlug/:claimId" element={<WorldviewClaimPage />} />
@@ -88,7 +91,9 @@ function App() {
         <Router>
           <ScrollToTop />
           <StudyProvider>
-            <AuthenticatedApp />
+            <ReadingPlanProvider>
+              <AuthenticatedApp />
+            </ReadingPlanProvider>
           </StudyProvider>
         </Router>
         <Toaster />

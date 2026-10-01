@@ -1,0 +1,87 @@
+{
+  "name": "ReadingPlan",
+  "type": "object",
+  "properties": {
+    "start_date": {
+      "type": "number",
+      "description": "Unix ms when the reading plan was activated."
+    },
+    "target_completion_date": {
+      "type": "number",
+      "description": "Optional target completion date (unix ms). Reserved for future date-driven scheduling; not used in this ticket."
+    },
+    "daily_target": {
+      "type": "number",
+      "default": 4,
+      "description": "Chapters assigned per day."
+    },
+    "current_book": {
+      "type": "string",
+      "description": "Independent Daily Reading resume position: current book."
+    },
+    "current_chapter": {
+      "type": "number",
+      "description": "Independent Daily Reading resume position: current chapter."
+    },
+    "current_verse": {
+      "type": "number",
+      "description": "Independent Daily Reading resume position: last seen verse (resume anchor)."
+    },
+    "today_assigned": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Chapter references assigned for the current calendar day, e.g. [\"Genesis 1\",\"Genesis 2\"]."
+    },
+    "today_completed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Chapter references completed within the current calendar day."
+    },
+    "last_active_date": {
+      "type": "string",
+      "description": "ISO calendar date string (YYYY-MM-DD) of the last assignment rollover. Drives day rollover detection."
+    },
+    "completed_chapters_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Cumulative chapters completed across the plan. Drives annual-plan progress."
+    },
+    "assignment_cursor": {
+      "type": "number",
+      "description": "Sequential corpus chapter index (0-based into BOOKS-flattened chapters) representing the next chapter to assign."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "paused",
+        "completed"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "start_date",
+    "daily_target",
+    "today_assigned",
+    "assignment_cursor"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
