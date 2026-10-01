@@ -247,7 +247,11 @@ export function useBibleAudio({ verses, chapterRef, onVerseStart, onChapterEnd }
     cleanupMedia();
     if (mediaSessionSupported) {
       try {
-        ['play', 'pause', 'stop', 'seekbackward', 'seekforward'].forEach((action) => navigator.mediaSession.setActionHandler(action, null));
+        navigator.mediaSession.setActionHandler('play', null);
+        navigator.mediaSession.setActionHandler('pause', null);
+        navigator.mediaSession.setActionHandler('stop', null);
+        navigator.mediaSession.setActionHandler('seekbackward', null);
+        navigator.mediaSession.setActionHandler('seekforward', null);
         navigator.mediaSession.playbackState = 'none';
       } catch { /* optional API */ }
     }
