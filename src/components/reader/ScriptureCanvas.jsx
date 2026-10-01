@@ -9,7 +9,7 @@ import { verseRef } from '@/lib/bible';
 import { track } from '@/lib/telemetry';
 import ChapterHeader from '@/components/reader/ChapterHeader';
 import VerseLine from '@/components/reader/VerseLine';
-import { useBibleSpeech } from '@/lib/useBibleSpeech';
+import { useBibleAudio } from '@/lib/useBibleAudio';
 import AudioBar from '@/components/reader/AudioBar';
 
 export default function ScriptureCanvas() {
@@ -41,10 +41,10 @@ export default function ScriptureCanvas() {
     track('passage_opened', { ref: `${book} ${chapter}` });
   }, [data, book, chapter]);
 
-  // --- Daily Reading audio (browser TTS, verse-by-verse) ---
-  // Audio shares the SAME ReadingPlan progress as manual reading; there is no
-  // separate audio-progress model. Trail-safe: only writes ReadingPlan, never
-  // the Study Trail. Controls render only for today's assigned / resume chapter.
+  // --- Daily Reading audio ---
+  // Preferred path is real media audio so iOS can keep playing when the screen
+  // locks and expose native media controls. Browser speech remains the fail-safe.
+  // Both paths share the SAME ReadingPlan progress and never mutate Study Trails.
   const verses = useMemo(() => (data?.verses || []).map((v) => ({ n: v.verse, text: v.text })), [data]);
   const chapterRef = `${book} ${chapter}`;
   const isDailyChapter = !!plan && (
@@ -67,29 +67,32 @@ export default function ScriptureCanvas() {
     const ref = `${book} ${chapter}`;
     const assigned = plan.today_assigned || [];
     const completed = plan.today_completed || [];
-    if (!assigned.includes(ref)) return; // non-assigned chapter: stop, don't mark
-    markComplete(ref); // deduped internally — never double-increments
+    if (!assigned.includes(ref)) return;
+    markComplete(ref);
     const next = assigned.find((a) => a !== ref && !completed.includes(a));
     if (next) {
       const r = parseChapterRef(next);
-      if (r) { autoPlayRef.current = { book: r.book, chapter: r.chapter }; actions.goToChapter(r.book, r.chapter, null); }
+      if (r) {
+        autoPlayRef.current = { book: r.book, chapter: r.chapter };
+        actions.goToChapter(r.book, r.chapter, null);
+      }
     }
   }, [plan, book, chapter, markComplete, parseChapterRef, actions]);
 
-  const speech = useBibleSpeech({ verses, onVerseStart, onChapterEnd });
+  const audio = useBibleAudio({ verses, chapterRef, onVerseStart, onChapterEnd });
 
-  // Stop audio on a manual chapter change (skip during auto-continue).
+  // Stop audio on a manual chapter change. Auto-continue is allowed to hand
+  // playback directly to the next assigned chapter.
   useEffect(() => {
     if (autoPlayRef.current) return;
-    if (speech.state === 'playing' || speech.state === 'paused') speech.stop();
+    if (audio.state === 'playing' || audio.state === 'paused' || audio.state === 'loading') audio.stop();
   }, [book, chapter]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-continue: begin verse 1 when the next assigned chapter finishes loading.
   useEffect(() => {
     if (!data || !autoPlayRef.current) return;
     if (autoPlayRef.current.book === book && autoPlayRef.current.chapter === chapter) {
       autoPlayRef.current = null;
-      speech.play(1);
+      audio.play(1);
     }
   }, [data, book, chapter]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -98,17 +101,20 @@ export default function ScriptureCanvas() {
       <ChapterHeader />
       {isDailyChapter && (
         <AudioBar
-          supported={speech.supported}
-          keepAwakeSupported={speech.keepAwakeSupported}
-          state={speech.state}
-          currentVerse={speech.currentVerse}
+          supported={audio.supported}
+          keepAwakeSupported={audio.keepAwakeSupported}
+          backgroundReady={audio.backgroundReady}
+          mediaSessionSupported={audio.mediaSessionSupported}
+          mode={audio.mode}
+          state={audio.state}
+          currentVerse={audio.currentVerse}
           chapterRef={chapterRef}
-          rate={speech.rate}
-          onPlay={() => speech.play(startVerse)}
-          onPause={speech.pause}
-          onResume={speech.resume}
-          onStop={speech.stop}
-          onRate={speech.setRate}
+          rate={audio.rate}
+          onPlay={() => audio.play(startVerse)}
+          onPause={audio.pause}
+          onResume={audio.resume}
+          onStop={audio.stop}
+          onRate={audio.setRate}
         />
       )}
       {isLoading && (
@@ -134,9 +140,6 @@ export default function ScriptureCanvas() {
                 onClick={() => {
                   actions.selectVerse(v.verse);
                   if (isMobile) setInsightsOpen(true);
-                  // Trail-safe: persist Daily Reading resume position only when the
-                  // open chapter belongs to today's assignment or is the plan's
-                  // current chapter. Never touches the Study Trail.
                   if (plan) {
                     const ref = `${book} ${chapter}`;
                     const isToday = (plan.today_assigned || []).includes(ref);
