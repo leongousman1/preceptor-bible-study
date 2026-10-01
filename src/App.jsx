@@ -22,6 +22,9 @@ import ResetPassword from '@/pages/ResetPassword';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import EntitlementGate from '@/components/EntitlementGate';
 // Add page imports here
+import WorldviewHome from '@/pages/WorldviewHome';
+import WorldviewTopicPage from '@/pages/WorldviewTopicPage';
+import WorldviewClaimPage from '@/pages/WorldviewClaimPage';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -57,6 +60,9 @@ const AuthenticatedApp = () => {
         <Route element={<EntitlementGate />}>
           <Route element={<AppLayout />}>
             <Route path="/" element={<Study />} />
+            <Route path="/worldview" element={<WorldviewHome />} />
+            <Route path="/worldview/:topicSlug" element={<WorldviewTopicPage />} />
+            <Route path="/worldview/:topicSlug/:claimId" element={<WorldviewClaimPage />} />
             <Route path="/library" element={<Library />} />
             <Route path="/cross-references" element={<CrossRefIndex />} />
             <Route path="/notes" element={<Notes />} />

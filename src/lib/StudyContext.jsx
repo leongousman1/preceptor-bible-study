@@ -25,8 +25,9 @@ const place = (s, refStr) => {
   if (!r) return s;
   return { ...s, reading: { book: r.book, chapter: r.chapter, verse: r.verse }, selected: r.verse };
 };
-const newTrail = (refStr, cause, subjectId = null, chainId = null) => ({
+const newTrail = (refStr, cause, subjectId = null, chainId = null, worldviewTopicId = null, worldviewClaimId = null) => ({
   origin: refStr, steps: [{ ref: refStr, cause, at: Date.now() }], cursor: 0, subjectId, chainId, lastCause: cause, savedTrailId: null,
+  originWorldviewTopicId: worldviewTopicId, originWorldviewClaimId: worldviewClaimId,
 });
 const appendStep = (trail, refStr, cause) => {
   const idx = trail.steps.findIndex((st) => st.ref === refStr);
@@ -143,7 +144,7 @@ export function StudyProvider({ children }) {
         const bookmarksMap = Object.fromEntries(activeBookmarks.map((b) => [b.ref, { id: b.id, ref: b.ref, created: ts(b.created_date) }]));
         const personalArr = activePersonal.map(mapPersonal);
         const personalSubjectsArr = activeSubjects.map(mapPersonalSubject);
-        const savedTrailsArr = activeTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
+        const savedTrailsArr = activeTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, origin_worldview_topic_id: st.origin_worldview_topic_id || null, origin_worldview_claim_id: st.origin_worldview_claim_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
         const savedKnowledgeArr = activeKnowledge.map(mapKnowledge);
         let trail = profile.trail || null;
         // Reconcile saved-copy linkage: if the persisted savedTrailId no longer
@@ -198,9 +199,9 @@ export function StudyProvider({ children }) {
     return {
       goToChapter: (book, chapter, verse = null) => setState((s) => ({ ...s, reading: { book, chapter, verse }, selected: verse })),
       selectVerse: (verse) => setState((s) => ({ ...s, selected: verse })),
-      startStudy: (refStr, { subjectId = null, chainId = null, cause = 'new-study' } = {}) => {
+      startStudy: (refStr, { subjectId = null, chainId = null, cause = 'new-study', worldviewTopicId = null, worldviewClaimId = null } = {}) => {
         setKnowledgeHandoff(false);
-        setState((s) => { const trail = newTrail(refStr, cause, subjectId, chainId); scheduleProfileSave(); return place({ ...s, trail }, refStr); });
+        setState((s) => { const trail = newTrail(refStr, cause, subjectId, chainId, worldviewTopicId, worldviewClaimId); scheduleProfileSave(); return place({ ...s, trail }, refStr); });
         track('chain_started', { ref: refStr, subject_id: subjectId, chain_id: chainId });
       },
       continueTo: (refStr, cause = 'reference', ctx = {}) => {
@@ -385,6 +386,8 @@ export function StudyProvider({ children }) {
           steps: t.steps.map((st) => ({ ref: st.ref, cause: st.cause || null })),
           subject_id: t.subjectId || null,
           chain_id: t.chainId || null,
+          origin_worldview_topic_id: t.originWorldviewTopicId || null,
+          origin_worldview_claim_id: t.originWorldviewClaimId || null,
           last_opened_at: Date.now(),
         };
         return base44.entities.SavedTrail.create(payload)
@@ -403,7 +406,7 @@ export function StudyProvider({ children }) {
           : [{ ref: st.origin, cause: 'saved', at: Date.now() }];
         let cursorIdx = steps.findIndex((s) => s.ref === st.current_ref);
         if (cursorIdx < 0) cursorIdx = steps.length - 1;
-        const trail = { origin: st.origin, steps, cursor: cursorIdx, subjectId: st.subject_id || null, chainId: st.chain_id || null, lastCause: 'saved-trail', savedTrailId: st.id };
+        const trail = { origin: st.origin, steps, cursor: cursorIdx, subjectId: st.subject_id || null, chainId: st.chain_id || null, lastCause: 'saved-trail', savedTrailId: st.id, originWorldviewTopicId: st.origin_worldview_topic_id || null, originWorldviewClaimId: st.origin_worldview_claim_id || null };
         setState((s) => place({ ...s, trail }, trail.steps[trail.cursor].ref));
         scheduleProfileSave();
         base44.entities.SavedTrail.update(st.id, { last_opened_at: Date.now() }).catch(() => {});
