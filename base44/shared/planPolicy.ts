@@ -37,3 +37,20 @@ export function resolvePlan(
     return PLAN.SCRIPTURE_BUILDER;
   return PLAN.EXPLORER;
 }
+
+// Authoritative server-side capacity limits. Canonical source — the client
+// (src/lib/planPolicy.js) mirrors these Explorer values. Paid tiers = unlimited.
+export const SERVER_LIMITS = {
+  personalPrecept: 25,
+  savedTrail: 3,
+  personalSubject: 5,
+} as const;
+
+export function isPaidPlan(plan: string | null): boolean {
+  return plan === PLAN.SCRIPTURE_BUILDER || plan === PLAN.FOUNDING_SCRIPTURE_BUILDER;
+}
+
+export function getServerLimit(plan: string | null, resource: string): number {
+  if (isPaidPlan(plan)) return Infinity;
+  return SERVER_LIMITS[resource as keyof typeof SERVER_LIMITS] ?? 0;
+}

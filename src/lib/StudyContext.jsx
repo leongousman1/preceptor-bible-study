@@ -78,6 +78,11 @@ const mapPersonalSubject = (s) => ({
   created: ts(s.created_date), updated: ts(s.updated_date),
 });
 
+const invokeSecureCreate = async (resource, data) => {
+  const res = await base44.functions.invoke('secureCreate', { resource, data });
+  return (res && (res.data || res)) || {};
+};
+
 const StudyContext = createContext(null);
 
 export function StudyProvider({ children }) {
@@ -339,18 +344,22 @@ export function StudyProvider({ children }) {
         preceptCreating.current.add(key);
         // Returns the create promise so callers can await it and distinguish
         // success from failure (no false-success toast before persistence).
-        return base44.entities.PersonalPrecept.create({
+        return invokeSecureCreate(RESOURCES.PERSONAL_PRECEPT, {
           source_ref: p.source_ref, target_ref: p.target_ref, title: p.title || '',
           explanation: p.explanation || '', subject_id: p.subject_id || null, personal_subject_id: p.personal_subject_id || null, chain_id: p.chain_id || null,
           relationship_claim: p.relationship_claim || '', contextual_justification: p.contextual_justification || '',
           evidentiary_role: p.evidentiary_role || '', interpretive_confidence: p.interpretive_confidence || null,
           target_contribution: p.target_contribution || '', retrieval_origin: p.retrieval_origin || null, trigger: p.trigger || null,
-          status: 'candidate',
         })
-          .then((rec) => {
+          .then((v) => {
+            if (!v.ok) {
+              preceptCreating.current.delete(key);
+              if (v.error === 'CAPACITY_LIMIT_REACHED') setUpgradePrompt({ resource: RESOURCES.PERSONAL_PRECEPT, limit: v.limit, count: v.current_count, plan: v.plan });
+              return null;
+            }
             preceptCreating.current.delete(key);
-            setState((s) => ({ ...s, personal: [...s.personal, mapPersonal(rec)] }));
-            return rec;
+            setState((s) => ({ ...s, personal: [...s.personal, mapPersonal(v.record)] }));
+            return v.record;
           })
           .catch((e) => {
             preceptCreating.current.delete(key);
@@ -385,8 +394,15 @@ export function StudyProvider({ children }) {
           setUpgradePrompt({ resource: RESOURCES.PERSONAL_SUBJECT, limit: getLimit(planRef.current, RESOURCES.PERSONAL_SUBJECT), count: stateRef.current.personalSubjects.length, plan: planRef.current });
           return Promise.resolve(null);
         }
-        return base44.entities.PersonalSubject.create({ title: t, normalized_title: normTitle(t), anchor_ref: (anchor_ref || '').trim() || null, description: (description || '').trim() || null, status: 'active' })
-          .then((rec) => { setState((s) => ({ ...s, personalSubjects: [...s.personalSubjects, mapPersonalSubject(rec)] })); return rec; })
+        return invokeSecureCreate(RESOURCES.PERSONAL_SUBJECT, { title: t, normalized_title: normTitle(t), anchor_ref: (anchor_ref || '').trim() || null, description: (description || '').trim() || null })
+          .then((v) => {
+            if (!v.ok) {
+              if (v.error === 'CAPACITY_LIMIT_REACHED') setUpgradePrompt({ resource: RESOURCES.PERSONAL_SUBJECT, limit: v.limit, count: v.current_count, plan: v.plan });
+              return null;
+            }
+            setState((s) => ({ ...s, personalSubjects: [...s.personalSubjects, mapPersonalSubject(v.record)] }));
+            return v.record;
+          })
           .catch((e) => { console.error('PersonalSubject create failed:', e); return null; });
       },
       renamePersonalSubject: (id, title) => {
@@ -441,8 +457,13 @@ export function StudyProvider({ children }) {
           origin_worldview_claim_id: t.originWorldviewClaimId || null,
           last_opened_at: Date.now(),
         };
-        return base44.entities.SavedTrail.create(payload)
-          .then((rec) => {
+        return invokeSecureCreate(RESOURCES.SAVED_TRAIL, payload)
+          .then((v) => {
+            if (!v.ok) {
+              if (v.error === 'CAPACITY_LIMIT_REACHED') setUpgradePrompt({ resource: RESOURCES.SAVED_TRAIL, limit: v.limit, count: v.current_count, plan: v.plan });
+              return null;
+            }
+            const rec = v.record;
             setState((s) => ({ ...s, savedTrails: [...s.savedTrails, { id: rec.id, ...payload, created: ts(rec.created_date), updated: ts(rec.updated_date) }], trail: s.trail ? { ...s.trail, savedTrailId: rec.id } : s.trail }));
             setKnowledgeHandoff(true);
             track('saved_trail_created', { ref: payload.origin, subject_id: payload.subject_id, chain_id: payload.chain_id });
