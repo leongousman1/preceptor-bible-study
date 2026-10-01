@@ -59,7 +59,7 @@ export default function ScriptureCanvas() {
             return (
               <VerseLine key={v.verse} n={v.verse} text={v.text} fontSize={state.settings.fontSize}
                 selected={state.selected === v.verse} hasPrecepts={linked.has(v.verse)}
-                hasNote={!!state.notes[ref]} bookmarked={!!state.bookmarks[ref]}
+                hasNote={!!state.notes[ref]} bookmarked={!!state.bookmarks[ref]} highlighted={state.highlights[ref]?.color || null}
                 onClick={() => { actions.selectVerse(v.verse); if (isMobile) setInsightsOpen(true); }} />
             );
           })}

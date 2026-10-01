@@ -1,0 +1,62 @@
+{
+  "name": "StudyHighlight",
+  "type": "object",
+  "properties": {
+    "ref": {
+      "type": "string",
+      "description": "Scripture reference, e.g. John 1:1"
+    },
+    "color": {
+      "type": "string",
+      "enum": [
+        "yellow",
+        "green",
+        "blue",
+        "pink"
+      ],
+      "description": "User-facing highlight color. No theological meaning imposed in this ticket."
+    },
+    "selected_text": {
+      "type": "string",
+      "description": "Optional selected clause/span text. Future span-level support; null for whole-verse highlight."
+    },
+    "start_offset": {
+      "type": "number",
+      "description": "Optional span start offset within the verse text. Future span-level support."
+    },
+    "end_offset": {
+      "type": "number",
+      "description": "Optional span end offset within the verse text. Future span-level support."
+    },
+    "topic_label": {
+      "type": "string",
+      "description": "Optional topic/subject label for the highlight. Future topic-layer support; not a relationship type or function."
+    },
+    "deleted_at": {
+      "type": "number",
+      "description": "Unix ms when the highlight was soft-deleted. Absent on active records."
+    },
+    "deleted_by": {
+      "type": "string",
+      "description": "Internal user id who soft-deleted the record."
+    }
+  },
+  "required": [
+    "ref",
+    "color"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

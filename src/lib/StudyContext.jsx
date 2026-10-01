@@ -11,6 +11,7 @@ const DEFAULT = {
   trail: null,
   notes: {},
   bookmarks: {},
+  highlights: {},
   personal: [],
   personalSubjects: [],
   savedTrails: [],
@@ -113,7 +114,7 @@ export function StudyProvider({ children }) {
     (async () => {
       try {
         const E = base44.entities;
-        const [notes, bookmarks, personal, profiles, savedTrails, savedKnowledge, personalSubjects] = await Promise.all([
+        const [notes, bookmarks, personal, profiles, savedTrails, savedKnowledge, personalSubjects, highlights] = await Promise.all([
           E.StudyNote.list(),
           E.StudyBookmark.list(),
           E.PersonalPrecept.list(),
@@ -121,6 +122,7 @@ export function StudyProvider({ children }) {
           E.SavedTrail.list(),
           E.SavedKnowledge.list(),
           E.PersonalSubject.list(),
+          E.StudyHighlight.list(),
         ]);
         if (cancelled) return;
         let profile = profiles[0];
@@ -144,6 +146,8 @@ export function StudyProvider({ children }) {
         const bookmarksMap = Object.fromEntries(activeBookmarks.map((b) => [b.ref, { id: b.id, ref: b.ref, created: ts(b.created_date) }]));
         const personalArr = activePersonal.map(mapPersonal);
         const personalSubjectsArr = activeSubjects.map(mapPersonalSubject);
+        const activeHighlights = highlights.filter((h) => !h.deleted_at);
+        const highlightsMap = Object.fromEntries(activeHighlights.map((h) => [h.ref, { id: h.id, ref: h.ref, color: h.color }]));
         const savedTrailsArr = activeTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, origin_worldview_topic_id: st.origin_worldview_topic_id || null, origin_worldview_claim_id: st.origin_worldview_claim_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
         const savedKnowledgeArr = activeKnowledge.map(mapKnowledge);
         let trail = profile.trail || null;
@@ -157,7 +161,7 @@ export function StudyProvider({ children }) {
         const activated = profile.activated ?? false;
         activatedRef.current = activated;
         const placed = trail ? place({ ...DEFAULT }, trail.steps[trail.cursor]?.ref || trail.origin) : DEFAULT;
-        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, personal: personalArr, personalSubjects: personalSubjectsArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
+        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, highlights: highlightsMap, personal: personalArr, personalSubjects: personalSubjectsArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
         if (trail) track('study_resumed', { ref: trail.steps[trail.cursor]?.ref || trail.origin, subject_id: trail.subjectId, chain_id: trail.chainId });
       } catch (e) {
         console.error('Study hydration failed:', e);
@@ -290,6 +294,33 @@ export function StudyProvider({ children }) {
             track('bookmark_created', { ref: refStr });
           }
         });
+      },
+      addHighlight: (refStr, color) => {
+        if (stateRef.current.highlights[refStr]) return Promise.resolve(null);
+        return base44.entities.StudyHighlight.create({ ref: refStr, color })
+          .then((rec) => { setState((s) => ({ ...s, highlights: { ...s.highlights, [refStr]: { id: rec.id, ref: refStr, color } } })); return rec; })
+          .catch((e) => { console.error('Highlight create failed:', e); return null; });
+      },
+      recolorHighlight: (refStr, color) => {
+        const h = stateRef.current.highlights[refStr];
+        if (!h) return Promise.resolve(null);
+        return captureBefore({ entityType: 'StudyHighlight', record: h, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
+          .catch(() => null)
+          .then(() => base44.entities.StudyHighlight.update(h.id, { color }))
+          .then(() => { setState((s) => ({ ...s, highlights: { ...s.highlights, [refStr]: { id: h.id, ref: refStr, color } } })); return true; })
+          .catch((e) => { console.error('Highlight recolor failed:', e); return null; });
+      },
+      removeHighlight: (refStr) => {
+        const h = stateRef.current.highlights[refStr];
+        if (!h) return;
+        captureBefore({ entityType: 'StudyHighlight', record: h, operation: 'soft_delete', mutationId: genMutationId(), userId: userIdRef.current })
+          .then((snap) => {
+            if (!snap) return;
+            base44.entities.StudyHighlight.update(h.id, { deleted_at: Date.now(), deleted_by: userIdRef.current })
+              .then(() => setState((s) => { const hl = { ...s.highlights }; delete hl[refStr]; return { ...s, highlights: hl }; }))
+              .catch((e) => console.error('Highlight delete failed:', e));
+          })
+          .catch((e) => console.error('Highlight snapshot failed:', e));
       },
       addPrecept: (p) => {
         const key = `${p.source_ref}|${p.target_ref}`;
