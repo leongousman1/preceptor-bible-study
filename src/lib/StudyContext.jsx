@@ -14,6 +14,7 @@ const DEFAULT = {
   notes: {},
   bookmarks: {},
   highlights: {},
+  underlines: {},
   personal: [],
   personalSubjects: [],
   savedTrails: [],
@@ -126,7 +127,7 @@ export function StudyProvider({ children }) {
     (async () => {
       try {
         const E = base44.entities;
-        const [notes, bookmarks, personal, profiles, savedTrails, savedKnowledge, personalSubjects, highlights] = await Promise.all([
+        const [notes, bookmarks, personal, profiles, savedTrails, savedKnowledge, personalSubjects, highlights, underlines] = await Promise.all([
           E.StudyNote.list(),
           E.StudyBookmark.list(),
           E.PersonalPrecept.list(),
@@ -135,6 +136,7 @@ export function StudyProvider({ children }) {
           E.SavedKnowledge.list(),
           E.PersonalSubject.list(),
           E.StudyHighlight.list(),
+          E.StudyUnderline.list(),
         ]);
         if (cancelled) return;
         let profile = profiles[0];
@@ -159,7 +161,17 @@ export function StudyProvider({ children }) {
         const personalArr = activePersonal.map(mapPersonal);
         const personalSubjectsArr = activeSubjects.map(mapPersonalSubject);
         const activeHighlights = highlights.filter((h) => !h.deleted_at);
-        const highlightsMap = Object.fromEntries(activeHighlights.map((h) => [h.ref, { id: h.id, ref: h.ref, color: h.color }]));
+        const highlightsMap = Object.fromEntries(activeHighlights.map((h) => [h.ref, {
+          id: h.id, ref: h.ref, color: h.color,
+          selected_text: h.selected_text || null,
+          start_offset: Number.isFinite(h.start_offset) ? h.start_offset : null,
+          end_offset: Number.isFinite(h.end_offset) ? h.end_offset : null,
+        }]));
+        const activeUnderlines = underlines.filter((u) => !u.deleted_at);
+        const underlinesMap = Object.fromEntries(activeUnderlines.map((u) => [u.ref, {
+          id: u.id, ref: u.ref, selected_text: u.selected_text,
+          start_offset: u.start_offset, end_offset: u.end_offset,
+        }]));
         const savedTrailsArr = activeTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, origin_worldview_topic_id: st.origin_worldview_topic_id || null, origin_worldview_claim_id: st.origin_worldview_claim_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
         const savedKnowledgeArr = activeKnowledge.map(mapKnowledge);
         let trail = profile.trail || null;
@@ -173,7 +185,7 @@ export function StudyProvider({ children }) {
         const activated = profile.activated ?? false;
         activatedRef.current = activated;
         const placed = trail ? place({ ...DEFAULT }, trail.steps[trail.cursor]?.ref || trail.origin) : DEFAULT;
-        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, highlights: highlightsMap, personal: personalArr, personalSubjects: personalSubjectsArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
+        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, highlights: highlightsMap, underlines: underlinesMap, personal: personalArr, personalSubjects: personalSubjectsArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
         if (trail) track('study_resumed', { ref: trail.steps[trail.cursor]?.ref || trail.origin, subject_id: trail.subjectId, chain_id: trail.chainId });
       } catch (e) {
         console.error('Study hydration failed:', e);
@@ -310,8 +322,30 @@ export function StudyProvider({ children }) {
       addHighlight: (refStr, color) => {
         if (stateRef.current.highlights[refStr]) return Promise.resolve(null);
         return base44.entities.StudyHighlight.create({ ref: refStr, color })
-          .then((rec) => { setState((s) => ({ ...s, highlights: { ...s.highlights, [refStr]: { id: rec.id, ref: refStr, color } } })); return rec; })
+          .then((rec) => { setState((s) => ({ ...s, highlights: { ...s.highlights, [refStr]: { id: rec.id, ref: refStr, color, selected_text: null, start_offset: null, end_offset: null } } })); return rec; })
           .catch((e) => { console.error('Highlight create failed:', e); return null; });
+      },
+      markPhraseHighlight: (refStr, color, span) => {
+        if (!span || !Number.isFinite(span.start) || !Number.isFinite(span.end) || span.end <= span.start) return Promise.resolve(null);
+        const h = stateRef.current.highlights[refStr];
+        const payload = { color, selected_text: span.text, start_offset: span.start, end_offset: span.end };
+        if (!h) {
+          return base44.entities.StudyHighlight.create({ ref: refStr, ...payload })
+            .then((rec) => {
+              const next = { id: rec.id, ref: refStr, ...payload };
+              setState((s) => ({ ...s, highlights: { ...s.highlights, [refStr]: next } }));
+              return rec;
+            })
+            .catch((e) => { console.error('Phrase highlight create failed:', e); return null; });
+        }
+        return captureBefore({ entityType: 'StudyHighlight', record: h, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
+          .catch(() => null)
+          .then(() => base44.entities.StudyHighlight.update(h.id, payload))
+          .then(() => {
+            setState((s) => ({ ...s, highlights: { ...s.highlights, [refStr]: { ...h, ...payload } } }));
+            return true;
+          })
+          .catch((e) => { console.error('Phrase highlight update failed:', e); return null; });
       },
       recolorHighlight: (refStr, color) => {
         const h = stateRef.current.highlights[refStr];
@@ -319,7 +353,7 @@ export function StudyProvider({ children }) {
         return captureBefore({ entityType: 'StudyHighlight', record: h, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
           .catch(() => null)
           .then(() => base44.entities.StudyHighlight.update(h.id, { color }))
-          .then(() => { setState((s) => ({ ...s, highlights: { ...s.highlights, [refStr]: { id: h.id, ref: refStr, color } } })); return true; })
+          .then(() => { setState((s) => ({ ...s, highlights: { ...s.highlights, [refStr]: { ...h, color } } })); return true; })
           .catch((e) => { console.error('Highlight recolor failed:', e); return null; });
       },
       removeHighlight: (refStr) => {
@@ -333,6 +367,40 @@ export function StudyProvider({ children }) {
               .catch((e) => console.error('Highlight delete failed:', e));
           })
           .catch((e) => console.error('Highlight snapshot failed:', e));
+      },
+      setTriggerUnderline: (refStr, span) => {
+        if (!span || !Number.isFinite(span.start) || !Number.isFinite(span.end) || span.end <= span.start) return Promise.resolve(null);
+        const u = stateRef.current.underlines[refStr];
+        const payload = { selected_text: span.text, start_offset: span.start, end_offset: span.end };
+        if (!u) {
+          return base44.entities.StudyUnderline.create({ ref: refStr, ...payload })
+            .then((rec) => {
+              const next = { id: rec.id, ref: refStr, ...payload };
+              setState((s) => ({ ...s, underlines: { ...s.underlines, [refStr]: next } }));
+              return rec;
+            })
+            .catch((e) => { console.error('Trigger underline create failed:', e); return null; });
+        }
+        return captureBefore({ entityType: 'StudyUnderline', record: u, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
+          .catch(() => null)
+          .then(() => base44.entities.StudyUnderline.update(u.id, payload))
+          .then(() => {
+            setState((s) => ({ ...s, underlines: { ...s.underlines, [refStr]: { ...u, ...payload } } }));
+            return true;
+          })
+          .catch((e) => { console.error('Trigger underline update failed:', e); return null; });
+      },
+      removeTriggerUnderline: (refStr) => {
+        const u = stateRef.current.underlines[refStr];
+        if (!u) return;
+        captureBefore({ entityType: 'StudyUnderline', record: u, operation: 'soft_delete', mutationId: genMutationId(), userId: userIdRef.current })
+          .then((snap) => {
+            if (!snap) return;
+            base44.entities.StudyUnderline.update(u.id, { deleted_at: Date.now(), deleted_by: userIdRef.current })
+              .then(() => setState((s) => { const next = { ...s.underlines }; delete next[refStr]; return { ...s, underlines: next }; }))
+              .catch((e) => console.error('Trigger underline delete failed:', e));
+          })
+          .catch((e) => console.error('Trigger underline snapshot failed:', e));
       },
       addPrecept: (p) => {
         const key = `${p.source_ref}|${p.target_ref}`;
