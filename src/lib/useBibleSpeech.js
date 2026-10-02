@@ -31,42 +31,6 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
   const cancelledRef = useRef(false);
   const stateRef = useRef('idle');
   const wakeLockRef = useRef(null);
-  const preferredVoiceRef = useRef(null);
-
-  const choosePreferredVoice = useCallback(() => {
-    if (!supported || typeof window === 'undefined') return null;
-    const voices = window.speechSynthesis.getVoices?.() || [];
-    if (!voices.length) return null;
-
-    const maleName = /(male|alex|daniel|aaron|arthur|fred|ralph|david|mark|george|james|oliver|thomas|gordon|reed)/i;
-    const femaleName = /(female|samantha|karen|moira|tessa|victoria|fiona|susan|zira|ava|allison|serena)/i;
-    const premiumHint = /(premium|enhanced|natural|neural)/i;
-
-    const ranked = voices
-      .filter((v) => /^en(-|_)/i.test(v.lang || 'en'))
-      .map((v) => {
-        let score = 0;
-        if (maleName.test(v.name || '')) score += 100;
-        if (femaleName.test(v.name || '')) score -= 100;
-        if (premiumHint.test(v.name || '')) score += 25;
-        if (v.localService) score += 10;
-        if (/en-US/i.test(v.lang || '')) score += 5;
-        return { voice: v, score };
-      })
-      .sort((a, b) => b.score - a.score);
-
-    return ranked[0]?.score > 0 ? ranked[0].voice : null;
-  }, [supported]);
-
-  useEffect(() => {
-    if (!supported || typeof window === 'undefined') return undefined;
-    const refreshVoice = () => {
-      preferredVoiceRef.current = choosePreferredVoice();
-    };
-    refreshVoice();
-    window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoice);
-    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', refreshVoice);
-  }, [supported, choosePreferredVoice]);
 
   useEffect(() => { onVerseStartRef.current = onVerseStart; }, [onVerseStart]);
   useEffect(() => { onChapterEndRef.current = onChapterEnd; }, [onChapterEnd]);
@@ -123,17 +87,11 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
     setCurrentVerse(v.n);
     onVerseStartRef.current && onVerseStartRef.current(v.n);
     const u = new SpeechSynthesisUtterance(v.text);
-    const preferredVoice = preferredVoiceRef.current || choosePreferredVoice();
-    if (preferredVoice) {
-      preferredVoiceRef.current = preferredVoice;
-      u.voice = preferredVoice;
-      u.lang = preferredVoice.lang || 'en-US';
-    }
     u.rate = rateRef.current;
     u.onend = () => { if (!cancelledRef.current) speakIndex(i + 1); };
     u.onerror = () => { if (!cancelledRef.current) speakIndex(i + 1); };
     window.speechSynthesis.speak(u);
-  }, [releaseWakeLock, choosePreferredVoice]);
+  }, [releaseWakeLock]);
 
   const play = useCallback((fromVerse) => {
     if (!supported) return;
