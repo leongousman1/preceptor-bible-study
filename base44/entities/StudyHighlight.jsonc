@@ -12,9 +12,12 @@
         "yellow",
         "green",
         "blue",
-        "pink"
+        "pink",
+        "purple",
+        "orange",
+        "red"
       ],
-      "description": "User-facing highlight color. No theological meaning imposed in this ticket."
+      "description": "Semantic topic color: green=Keys, blue=Law, yellow=Elect/Chosen, pink=New Covenant, purple=Prophecy, orange=Promise, red=Judgment."
     },
     "selected_text": {
       "type": "string",
