@@ -1,5 +1,8 @@
-import React, { useRef, useState } from 'react';
-import { Bookmark, Link2, NotebookPen, Underline as UnderlineIcon, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Bookmark, Link2, NotebookPen, Underline as UnderlineIcon, X,
+  KeyRound, Grape, Sword, Star, GlassWater, CircleHelp, Plus,
+} from 'lucide-react';
 
 // Highlight colors are semantic topic marks, not brand tokens.
 // Literal class maps so Tailwind JIT generates each variant.
@@ -58,6 +61,16 @@ const PICKER = [
   { key: 'red', cls: 'bg-red-400', label: 'Judgment' },
 ];
 
+const ICONS = [
+  { key: 'KEY_ANCHOR', label: 'Key / Anchor', Icon: KeyRound },
+  { key: 'FINE_WINE', label: 'Fine Wine', Icon: Grape },
+  { key: 'REBUTTAL_CUT', label: 'Rebuttal / Cut', Icon: Sword },
+  { key: 'PRIORITY_VERSE', label: 'Priority Verse', Icon: Star },
+  { key: 'SOMBER_WARNING', label: 'Somber / Warning', Icon: GlassWater },
+  { key: 'OPEN_QUESTION', label: 'Open Question', Icon: CircleHelp },
+];
+const ICON_BY_TYPE = Object.fromEntries(ICONS.map((x) => [x.key, x]));
+
 const validSpan = (mark, length) =>
   !!mark &&
   Number.isFinite(mark.start_offset) &&
@@ -103,15 +116,27 @@ export default function VerseLine({
   bookmarked,
   highlight,
   underline,
+  functionalIcon,
   fontSize,
   onClick,
   onPhraseHighlight,
   onRemoveHighlight,
   onUnderline,
   onRemoveUnderline,
+  onSetFunctionalIcon,
+  onMoveFunctionalIcon,
+  onRemoveFunctionalIcon,
 }) {
   const textRef = useRef(null);
+  const rowRef = useRef(null);
   const [selection, setSelection] = useState(null);
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  const [dragPos, setDragPos] = useState(null);
+  const dragRef = useRef(null);
+
+  useEffect(() => {
+    if (!functionalIcon) setDragPos(null);
+  }, [functionalIcon]);
   const wholeVerseHighlight = highlight && !validSpan(highlight, text.length) ? highlight.color : null;
   const highlightColor = highlight?.color || null;
   const base = 'w-full text-left flex gap-3 rounded-lg px-3 py-2 transition-colors scroll-mt-40 ring-inset';
@@ -157,9 +182,57 @@ export default function VerseLine({
     onClick?.();
   };
 
+  const iconPosition = dragPos || (functionalIcon ? {
+    x: Number.isFinite(functionalIcon.x_norm) ? functionalIcon.x_norm : 0.9,
+    y: Number.isFinite(functionalIcon.y_norm) ? functionalIcon.y_norm : 0.2,
+  } : null);
+
+  const pointerToNorm = (clientX, clientY) => {
+    const rect = rowRef.current?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return null;
+    const padX = Math.min(18, rect.width / 4);
+    const padY = Math.min(18, rect.height / 4);
+    const x = Math.max(padX, Math.min(rect.width - padX, clientX - rect.left)) / rect.width;
+    const y = Math.max(padY, Math.min(rect.height - padY, clientY - rect.top)) / rect.height;
+    return { x, y };
+  };
+
+  const beginIconDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragRef.current = { pointerId: e.pointerId };
+    const p = pointerToNorm(e.clientX, e.clientY);
+    if (p) setDragPos(p);
+  };
+
+  const moveIconDrag = (e) => {
+    if (!dragRef.current || dragRef.current.pointerId !== e.pointerId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const p = pointerToNorm(e.clientX, e.clientY);
+    if (p) setDragPos(p);
+  };
+
+  const endIconDrag = (e) => {
+    if (!dragRef.current || dragRef.current.pointerId !== e.pointerId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const p = pointerToNorm(e.clientX, e.clientY) || dragPos;
+    dragRef.current = null;
+    if (p) {
+      setDragPos(p);
+      onMoveFunctionalIcon?.(p.x, p.y);
+    }
+  };
+
+  const iconMeta = functionalIcon ? ICON_BY_TYPE[functionalIcon.icon_type] : null;
+  const FunctionalIcon = iconMeta?.Icon || null;
+
   return (
     <div id={`v-${n}`} className="relative">
       <div
+        ref={rowRef}
         role="button"
         tabIndex={0}
         onClick={activateRow}
@@ -187,14 +260,87 @@ export default function VerseLine({
         >
           <MarkedText text={text} highlight={highlight} underline={underline} />
         </span>
-        <span className="flex flex-col gap-1.5 pt-2 shrink-0 w-4">
-          {highlightColor && <span aria-hidden className={`w-2 h-2 rounded-full ${DOT_BG[highlightColor]} mt-0.5`} />}
-          {underline && <><UnderlineIcon className="w-4 h-4 text-gold" aria-hidden /><span className="sr-only">Has trigger underline</span></>}
-          {hasPrecepts && <><Link2 className="w-4 h-4 text-gold" aria-hidden /><span className="sr-only">Has precepts</span></>}
-          {hasNote && <><NotebookPen className="w-4 h-4 text-ink-muted" aria-hidden /><span className="sr-only">Has note</span></>}
-          {bookmarked && <><Bookmark className="w-4 h-4 text-ember fill-ember" aria-hidden /><span className="sr-only">Bookmarked</span></>}
+        <span className="flex flex-col gap-1.5 pt-2 shrink-0 w-5">
+          <button
+            type="button"
+            title={functionalIcon ? "Change functional icon" : "Add functional icon"}
+            aria-label={functionalIcon ? "Change functional icon" : "Add functional icon"}
+            onClick={(e) => { e.stopPropagation(); setIconPickerOpen((v) => !v); }}
+            className={`w-5 h-5 rounded flex items-center justify-center ${functionalIcon ? 'text-gold' : 'text-ink-muted hover:text-gold'}`}
+          >
+            {functionalIcon && FunctionalIcon
+              ? <FunctionalIcon className="w-4 h-4" aria-hidden />
+              : <Plus className="w-3.5 h-3.5" aria-hidden />}
+          </button>
+          {highlightColor && <span aria-hidden className={`w-2 h-2 rounded-full ${DOT_BG[highlightColor]} mt-0.5 ml-1.5`} />}
+          {underline && <><UnderlineIcon className="w-4 h-4 text-gold ml-0.5" aria-hidden /><span className="sr-only">Has trigger underline</span></>}
+          {hasPrecepts && <><Link2 className="w-4 h-4 text-gold ml-0.5" aria-hidden /><span className="sr-only">Has precepts</span></>}
+          {hasNote && <><NotebookPen className="w-4 h-4 text-ink-muted ml-0.5" aria-hidden /><span className="sr-only">Has note</span></>}
+          {bookmarked && <><Bookmark className="w-4 h-4 text-ember fill-ember ml-0.5" aria-hidden /><span className="sr-only">Bookmarked</span></>}
         </span>
+
+        {functionalIcon && FunctionalIcon && iconPosition && (
+          <button
+            type="button"
+            aria-label={`${iconMeta.label}. Drag to reposition.`}
+            title={`${iconMeta.label} — drag to reposition`}
+            onPointerDown={beginIconDrag}
+            onPointerMove={moveIconDrag}
+            onPointerUp={endIconDrag}
+            onPointerCancel={endIconDrag}
+            onClick={(e) => e.stopPropagation()}
+            className="absolute z-10 w-9 h-9 rounded-full border border-gold/50 bg-canvas/95 text-gold shadow-lg flex items-center justify-center touch-none cursor-grab active:cursor-grabbing"
+            style={{
+              left: `${iconPosition.x * 100}%`,
+              top: `${iconPosition.y * 100}%`,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            <FunctionalIcon className={`w-5 h-5 ${functionalIcon.icon_type === 'SOMBER_WARNING' ? 'rotate-[28deg]' : ''}`} aria-hidden />
+          </button>
+        )}
       </div>
+
+      {iconPickerOpen && (
+        <div
+          className="ml-10 mr-3 mt-1 rounded-lg border border-hairline bg-surface p-2 shadow-lg"
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          <div className="text-[11px] uppercase tracking-[0.14em] text-ink-muted mb-2">Functional icon</div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            {ICONS.map(({ key, label, Icon }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => { onSetFunctionalIcon?.(key); setIconPickerOpen(false); }}
+                className={`h-9 px-2 rounded-md border text-xs flex items-center gap-2 text-left ${functionalIcon?.icon_type === key ? 'border-gold text-gold bg-gold-muted' : 'border-hairline text-ink hover:text-gold'}`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${key === 'SOMBER_WARNING' ? 'rotate-[28deg]' : ''}`} />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2 mt-2">
+            {functionalIcon && (
+              <button
+                type="button"
+                onClick={() => { onRemoveFunctionalIcon?.(); setIconPickerOpen(false); }}
+                className="h-8 px-2.5 rounded-md border border-hairline text-xs text-ink-muted hover:text-ember"
+              >
+                Remove icon
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIconPickerOpen(false)}
+              className="ml-auto h-8 px-2.5 rounded-md border border-hairline text-xs text-ink-muted hover:text-ink"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
 
       {selection && (
         <div
