@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { parseReference, formatRef, verseRef, startVerseRef } from '@/lib/bible';
 import { useStudy } from '@/lib/StudyContext';
@@ -29,6 +29,42 @@ const ICON_MEANING = {
   SOMBER_WARNING: 'Somber / Warning',
   OPEN_QUESTION: 'Open Question',
 };
+
+function ChapterReferencePicker({ refValue, onOpen }) {
+  const { data } = useChapter(refValue.book, refValue.chapter);
+  const [verse, setVerse] = useState(1);
+  const count = data?.verses?.length || 1;
+
+  useEffect(() => {
+    if (verse > count) setVerse(1);
+  }, [count, verse]);
+
+  return (
+    <div className="px-4 py-3">
+      <div className="font-display text-lg text-gold mb-2">{formatRef(refValue)}</div>
+      <p className="text-xs text-ink-muted mb-2">Choose a verse before opening the chapter.</p>
+      <div className="flex items-center gap-2">
+        <select
+          value={verse}
+          onChange={(e) => setVerse(Number(e.target.value))}
+          aria-label={`Verse in ${formatRef(refValue)}`}
+          className="h-10 flex-1 rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink"
+        >
+          {Array.from({ length: count }, (_, i) => i + 1).map((v) => (
+            <option key={v} value={v}>Verse {v}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => onOpen(verse)}
+          className="h-10 px-3 rounded-lg bg-gold text-canvas text-sm font-semibold"
+        >
+          Open verse
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function SearchResults({ query, onPick }) {
   const navigate = useNavigate();
@@ -157,7 +193,14 @@ export default function SearchResults({ query, onPick }) {
               </div>
             </div>
           ) : (
-            <ResultRow title={formatRef(ref)} meta="Open chapter at verse 1" onClick={() => go(() => actions.goToChapter(ref.book, ref.chapter, 1, { mode: 'general' }), '/', { type: 'scripture', ref: formatRef(ref) })} />
+            <ChapterReferencePicker
+              refValue={ref}
+              onOpen={(verse) => go(
+                () => actions.goToChapter(ref.book, ref.chapter, verse, { mode: 'general' }),
+                '/',
+                { type: 'scripture', ref: verseRef(ref.book, ref.chapter, verse) }
+              )}
+            />
           )}
         </ResultGroup>
       )}
