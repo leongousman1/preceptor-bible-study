@@ -1,25 +1,43 @@
 import React from 'react';
 import { Bookmark, Link2, NotebookPen } from 'lucide-react';
 
-// Highlight colors are user-facing decorative colors, not brand tokens.
+// Highlight colors are semantic topic marks, not brand tokens.
 // Literal class maps so Tailwind JIT generates each variant.
+const HIGHLIGHT_LABEL = {
+  green: 'Keys',
+  blue: 'Law',
+  yellow: 'Elect / Chosen',
+  pink: 'New Covenant',
+  purple: 'Prophecy',
+  orange: 'Promise',
+  red: 'Judgment',
+};
 const BAR_SHADOW = {
-  yellow: 'shadow-[inset_3px_0_0_#EAB308]',
   green: 'shadow-[inset_3px_0_0_#10B981]',
   blue: 'shadow-[inset_3px_0_0_#0EA5E9]',
+  yellow: 'shadow-[inset_3px_0_0_#EAB308]',
   pink: 'shadow-[inset_3px_0_0_#EC4899]',
+  purple: 'shadow-[inset_3px_0_0_#C084FC]',
+  orange: 'shadow-[inset_3px_0_0_#FB923C]',
+  red: 'shadow-[inset_3px_0_0_#F87171]',
 };
 const TINT_BG = {
-  yellow: 'bg-yellow-400/10',
   green: 'bg-emerald-400/10',
   blue: 'bg-sky-400/10',
+  yellow: 'bg-yellow-400/10',
   pink: 'bg-pink-400/10',
+  purple: 'bg-purple-400/10',
+  orange: 'bg-orange-400/10',
+  red: 'bg-red-400/10',
 };
 const DOT_BG = {
-  yellow: 'bg-yellow-400',
   green: 'bg-emerald-400',
   blue: 'bg-sky-400',
+  yellow: 'bg-yellow-400',
   pink: 'bg-pink-400',
+  purple: 'bg-purple-400',
+  orange: 'bg-orange-400',
+  red: 'bg-red-400',
 };
 
 export default function VerseLine({ n, text, selected, hasPrecepts, hasNote, bookmarked, highlighted, fontSize, onClick }) {
@@ -35,7 +53,7 @@ export default function VerseLine({ n, text, selected, hasPrecepts, hasNote, boo
       id={`v-${n}`}
       onClick={onClick}
       aria-pressed={selected}
-      aria-label={hl ? `Highlighted ${hl}` : undefined}
+      aria-label={hl ? `Highlighted ${hl}: ${HIGHLIGHT_LABEL[hl] || hl}` : undefined}
       className={`${base} ${stateCls}`}
     >
       <span className="font-display text-gold text-sm pt-1.5 w-7 shrink-0 text-right tabular-nums">{n}</span>
