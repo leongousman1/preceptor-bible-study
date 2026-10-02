@@ -1,0 +1,58 @@
+{
+  "name": "StudyIcon",
+  "type": "object",
+  "properties": {
+    "ref": {
+      "type": "string",
+      "description": "Scripture reference the functional icon is semantically anchored to."
+    },
+    "icon_type": {
+      "type": "string",
+      "enum": [
+        "KEY_ANCHOR",
+        "FINE_WINE",
+        "REBUTTAL_CUT",
+        "PRIORITY_VERSE",
+        "SOMBER_WARNING",
+        "OPEN_QUESTION"
+      ],
+      "description": "Controlled functional meaning of the icon."
+    },
+    "x_norm": {
+      "type": "number",
+      "description": "Horizontal position normalized 0..1 within the verse annotation container."
+    },
+    "y_norm": {
+      "type": "number",
+      "description": "Vertical position normalized 0..1 within the verse annotation container."
+    },
+    "deleted_at": {
+      "type": "number",
+      "description": "Unix ms when the icon was soft-deleted. Absent on active records."
+    },
+    "deleted_by": {
+      "type": "string",
+      "description": "Internal user id who soft-deleted the record."
+    }
+  },
+  "required": [
+    "ref",
+    "icon_type",
+    "x_norm",
+    "y_norm"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
