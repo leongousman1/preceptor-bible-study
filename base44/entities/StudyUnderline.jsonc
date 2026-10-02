@@ -1,0 +1,50 @@
+{
+  "name": "StudyUnderline",
+  "type": "object",
+  "properties": {
+    "ref": {
+      "type": "string",
+      "description": "Scripture reference, e.g. John 1:1"
+    },
+    "selected_text": {
+      "type": "string",
+      "description": "Exact trigger phrase underlined by the user."
+    },
+    "start_offset": {
+      "type": "number",
+      "description": "Zero-based start offset within the verse text."
+    },
+    "end_offset": {
+      "type": "number",
+      "description": "Exclusive end offset within the verse text."
+    },
+    "deleted_at": {
+      "type": "number",
+      "description": "Unix ms when the underline was soft-deleted. Absent on active records."
+    },
+    "deleted_by": {
+      "type": "string",
+      "description": "Internal user id who soft-deleted the record."
+    }
+  },
+  "required": [
+    "ref",
+    "selected_text",
+    "start_offset",
+    "end_offset"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
