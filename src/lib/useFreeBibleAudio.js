@@ -32,7 +32,18 @@ function mediaUrlFor(book, chapter) {
 
 function buildApproximateCues(verses, duration) {
   if (!verses?.length || !Number.isFinite(duration) || duration <= 0) return [];
-  const weights = verses.map((v) => Math.max(1, (v.text || '').length));
+
+  // Human narration timing tracks spoken words and pauses more closely than
+  // raw character count. Weight words plus punctuation pauses so verse-start
+  // estimates stay closer to the actual KJV chapter recording.
+  const weights = verses.map((v) => {
+    const text = (v.text || '').trim();
+    const words = text ? text.split(/\s+/).length : 1;
+    const commas = (text.match(/[,;:]/g) || []).length;
+    const stops = (text.match(/[.!?]/g) || []).length;
+    return Math.max(1, words + commas * 0.35 + stops * 0.7);
+  });
+
   const total = weights.reduce((a, b) => a + b, 0);
   let elapsed = 0;
   return verses.map((v, i) => {
@@ -187,11 +198,10 @@ export function useFreeBibleAudio({ book, chapter, verses, chapterRef, onVerseSt
   }, [sourceUrl, verses, mediaSessionSupported, setupMediaSession]);
 
   const play = useCallback(async (fromVerse = 1) => {
-    // Chapter MP3s are public-domain and preserve lock-screen controls, but
-    // they do not expose verse timestamps. For a specific verse start, use
-    // device speech so the requested verse is exact rather than approximate.
-    if (!sourceUrl || Number(fromVerse) > 1) {
-      if (audioRef.current) destroyMedia();
+    // Prefer the same public-domain male KJV recording for both chapter-start
+    // and selected-verse playback. The source is chapter-level, so verse starts
+    // use our local timing map rather than switching voices/translations.
+    if (!sourceUrl) {
       setMode('speech');
       speech.play(fromVerse);
       return;
