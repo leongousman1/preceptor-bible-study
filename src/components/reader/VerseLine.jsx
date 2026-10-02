@@ -43,10 +43,10 @@ const DOT_BG = {
 export default function VerseLine({ n, text, selected, hasPrecepts, hasNote, bookmarked, highlighted, fontSize, onClick }) {
   const hl = highlighted || null;
   const base = 'w-full text-left flex gap-3 rounded-lg px-3 py-2 transition-colors scroll-mt-40 ring-inset';
-  const stateCls = selected
-    ? 'bg-gold-muted shadow-[inset_3px_0_0_#D4A359] ring-1 ring-gold/25'
-    : hl
-      ? `${TINT_BG[hl]} ${BAR_SHADOW[hl]} hover:ring-1 hover:ring-hairline/60`
+  const stateCls = hl
+    ? `${TINT_BG[hl]} ${BAR_SHADOW[hl]} ${selected ? 'ring-1 ring-gold/35' : 'hover:ring-1 hover:ring-hairline/60'}`
+    : selected
+      ? 'bg-gold-muted shadow-[inset_3px_0_0_#D4A359] ring-1 ring-gold/25'
       : 'hover:bg-surface hover:ring-1 hover:ring-hairline/60';
   return (
     <button
