@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Check, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { useReadingPlan } from '@/lib/useReadingPlan';
 import { useStudy } from '@/lib/StudyContext';
 import PageShell from '@/components/PageShell';
 import ReadingRewardSection from '@/components/reading/ReadingRewardSection';
-import { Eyebrow, PageHeading } from '@/components/ui/study';
+import { Eyebrow } from '@/components/ui/study';
 
 export default function DailyReading() {
   const navigate = useNavigate();
