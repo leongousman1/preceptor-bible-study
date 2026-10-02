@@ -15,6 +15,7 @@ const DEFAULT = {
   bookmarks: {},
   highlights: {},
   underlines: {},
+  icons: {},
   personal: [],
   personalSubjects: [],
   savedTrails: [],
@@ -127,7 +128,7 @@ export function StudyProvider({ children }) {
     (async () => {
       try {
         const E = base44.entities;
-        const [notes, bookmarks, personal, profiles, savedTrails, savedKnowledge, personalSubjects, highlights, underlines] = await Promise.all([
+        const [notes, bookmarks, personal, profiles, savedTrails, savedKnowledge, personalSubjects, highlights, underlines, icons] = await Promise.all([
           E.StudyNote.list(),
           E.StudyBookmark.list(),
           E.PersonalPrecept.list(),
@@ -137,6 +138,7 @@ export function StudyProvider({ children }) {
           E.PersonalSubject.list(),
           E.StudyHighlight.list(),
           E.StudyUnderline.list(),
+          E.StudyIcon.list(),
         ]);
         if (cancelled) return;
         let profile = profiles[0];
@@ -172,6 +174,12 @@ export function StudyProvider({ children }) {
           id: u.id, ref: u.ref, selected_text: u.selected_text,
           start_offset: u.start_offset, end_offset: u.end_offset,
         }]));
+        const activeIcons = icons.filter((i) => !i.deleted_at);
+        const iconsMap = Object.fromEntries(activeIcons.map((i) => [i.ref, {
+          id: i.id, ref: i.ref, icon_type: i.icon_type,
+          x_norm: Number.isFinite(i.x_norm) ? i.x_norm : 0.9,
+          y_norm: Number.isFinite(i.y_norm) ? i.y_norm : 0.2,
+        }]));
         const savedTrailsArr = activeTrails.map((st) => ({ id: st.id, title: st.title, origin: st.origin, current_ref: st.current_ref, steps: Array.isArray(st.steps) ? st.steps : [], subject_id: st.subject_id || null, chain_id: st.chain_id || null, origin_worldview_topic_id: st.origin_worldview_topic_id || null, origin_worldview_claim_id: st.origin_worldview_claim_id || null, last_opened_at: st.last_opened_at || null, created: ts(st.created_date), updated: ts(st.updated_date) }));
         const savedKnowledgeArr = activeKnowledge.map(mapKnowledge);
         let trail = profile.trail || null;
@@ -185,7 +193,7 @@ export function StudyProvider({ children }) {
         const activated = profile.activated ?? false;
         activatedRef.current = activated;
         const placed = trail ? place({ ...DEFAULT }, trail.steps[trail.cursor]?.ref || trail.origin) : DEFAULT;
-        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, highlights: highlightsMap, underlines: underlinesMap, personal: personalArr, personalSubjects: personalSubjectsArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
+        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, highlights: highlightsMap, underlines: underlinesMap, icons: iconsMap, personal: personalArr, personalSubjects: personalSubjectsArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
         if (trail) track('study_resumed', { ref: trail.steps[trail.cursor]?.ref || trail.origin, subject_id: trail.subjectId, chain_id: trail.chainId });
       } catch (e) {
         console.error('Study hydration failed:', e);
@@ -401,6 +409,52 @@ export function StudyProvider({ children }) {
               .catch((e) => console.error('Trigger underline delete failed:', e));
           })
           .catch((e) => console.error('Trigger underline snapshot failed:', e));
+      },
+      setFunctionalIcon: (refStr, iconType) => {
+        const allowed = new Set(['KEY_ANCHOR','FINE_WINE','REBUTTAL_CUT','PRIORITY_VERSE','SOMBER_WARNING','OPEN_QUESTION']);
+        if (!allowed.has(iconType)) return Promise.resolve(null);
+        const current = stateRef.current.icons[refStr];
+        if (!current) {
+          const payload = { ref: refStr, icon_type: iconType, x_norm: 0.9, y_norm: 0.2 };
+          return base44.entities.StudyIcon.create(payload)
+            .then((rec) => {
+              setState((s) => ({ ...s, icons: { ...s.icons, [refStr]: { id: rec.id, ...payload } } }));
+              return rec;
+            })
+            .catch((e) => { console.error('Functional icon create failed:', e); return null; });
+        }
+        return captureBefore({ entityType: 'StudyIcon', record: current, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
+          .catch(() => null)
+          .then(() => base44.entities.StudyIcon.update(current.id, { icon_type: iconType }))
+          .then(() => {
+            setState((s) => ({ ...s, icons: { ...s.icons, [refStr]: { ...current, icon_type: iconType } } }));
+            return true;
+          })
+          .catch((e) => { console.error('Functional icon update failed:', e); return null; });
+      },
+      moveFunctionalIcon: (refStr, xNorm, yNorm) => {
+        const current = stateRef.current.icons[refStr];
+        if (!current) return Promise.resolve(null);
+        const x_norm = Math.max(0, Math.min(1, xNorm));
+        const y_norm = Math.max(0, Math.min(1, yNorm));
+        return base44.entities.StudyIcon.update(current.id, { x_norm, y_norm })
+          .then(() => {
+            setState((s) => ({ ...s, icons: { ...s.icons, [refStr]: { ...current, x_norm, y_norm } } }));
+            return true;
+          })
+          .catch((e) => { console.error('Functional icon move failed:', e); return null; });
+      },
+      removeFunctionalIcon: (refStr) => {
+        const current = stateRef.current.icons[refStr];
+        if (!current) return;
+        captureBefore({ entityType: 'StudyIcon', record: current, operation: 'soft_delete', mutationId: genMutationId(), userId: userIdRef.current })
+          .then((snap) => {
+            if (!snap) return;
+            base44.entities.StudyIcon.update(current.id, { deleted_at: Date.now(), deleted_by: userIdRef.current })
+              .then(() => setState((s) => { const next = { ...s.icons }; delete next[refStr]; return { ...s, icons: next }; }))
+              .catch((e) => console.error('Functional icon delete failed:', e));
+          })
+          .catch((e) => console.error('Functional icon snapshot failed:', e));
       },
       addPrecept: (p) => {
         const key = `${p.source_ref}|${p.target_ref}`;
