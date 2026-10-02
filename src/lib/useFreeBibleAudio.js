@@ -198,10 +198,12 @@ export function useFreeBibleAudio({ book, chapter, verses, chapterRef, onVerseSt
   }, [sourceUrl, verses, mediaSessionSupported, setupMediaSession]);
 
   const play = useCallback(async (fromVerse = 1) => {
-    // Prefer the same public-domain male KJV recording for both chapter-start
-    // and selected-verse playback. The source is chapter-level, so verse starts
-    // use our local timing map rather than switching voices/translations.
-    if (!sourceUrl) {
+    // The public-domain recording is chapter-level and has no authoritative
+    // verse timestamp map. For verse-specific starts, exactness is more
+    // important than approximate seeking, so use synchronized device speech.
+    // Chapter-start playback continues to use the public-domain human recording.
+    if (!sourceUrl || Number(fromVerse) > 1) {
+      if (audioRef.current) destroyMedia();
       setMode('speech');
       speech.play(fromVerse);
       return;
