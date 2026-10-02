@@ -11,6 +11,25 @@ import { track } from '@/lib/telemetry';
 // Normalize for saved-trail matching: lowercase, separators→spaces, collapse, trim.
 const normSearch = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
+const HIGHLIGHT_MEANING = {
+  green: 'Keys',
+  blue: 'Law',
+  yellow: 'Elect / Chosen',
+  pink: 'New Covenant',
+  purple: 'Prophecy',
+  orange: 'Promise',
+  red: 'Judgment',
+};
+
+const ICON_MEANING = {
+  KEY_ANCHOR: 'Key / Anchor',
+  FINE_WINE: 'Fine Wine',
+  REBUTTAL_CUT: 'Rebuttal / Cut',
+  PRIORITY_VERSE: 'Priority Verse',
+  SOMBER_WARNING: 'Somber / Warning',
+  OPEN_QUESTION: 'Open Question',
+};
+
 export default function SearchResults({ query, onPick }) {
   const navigate = useNavigate();
   const { state, actions } = useStudy();
@@ -25,7 +44,7 @@ export default function SearchResults({ query, onPick }) {
   const go = (fn, path = '/', meta = {}) => { if (meta.type) track('search_result_selected', { result_type: meta.type, ref: meta.ref ?? null, subject_id: meta.subject_id ?? null }); fn(); navigate(path); onPick?.(); };
 
   useEffect(() => {
-    const total = (ref ? 1 : 0) + subj.length + prec.length + chainRes.length + savedTrails.length + knowledge.length + notes.length + verses.length + topicMatches.length;
+    const total = (ref ? 1 : 0) + subj.length + prec.length + chainRes.length + savedTrails.length + knowledge.length + notes.length + verses.length + topicMatches.length + markedScripture.length;
     track('search_performed', { result_count: total });
   }, []);
 
@@ -57,7 +76,64 @@ export default function SearchResults({ query, onPick }) {
   })() : [];
   const notes = q.length > 1 ? Object.values(state.notes).filter((n) => n.text.toLowerCase().includes(ql)).slice(0, 6) : [];
   const verses = q.length > 2 ? (data?.verses || []).filter((v) => v.text.toLowerCase().includes(ql)).slice(0, 6) : [];
-  const nothing = !ref && !subj.length && !prec.length && !chainRes.length && !savedTrails.length && !knowledge.length && !notes.length && !verses.length && !topicMatches.length;
+
+  const markedScripture = q.length > 1 ? (() => {
+    const byRef = new Map();
+    const ensure = (ref) => {
+      if (!ref) return null;
+      if (!byRef.has(ref)) byRef.set(ref, { ref, terms: [ref], labels: [] });
+      return byRef.get(ref);
+    };
+    const push = (rec, term, label) => {
+      if (!rec) return;
+      if (term) rec.terms.push(term);
+      if (label && !rec.labels.includes(label)) rec.labels.push(label);
+    };
+
+    Object.values(state.highlights || {}).forEach((h) => {
+      const rec = ensure(h.ref);
+      const meaning = HIGHLIGHT_MEANING[h.color] || h.color;
+      push(rec, meaning, `Highlight: ${meaning}`);
+      push(rec, h.selected_text, h.selected_text ? 'Phrase highlight' : null);
+    });
+
+    Object.values(state.underlines || {}).forEach((u) => {
+      const rec = ensure(u.ref);
+      push(rec, u.selected_text, 'Trigger underline');
+      push(rec, 'trigger underline', null);
+    });
+
+    Object.values(state.icons || {}).forEach((i) => {
+      const rec = ensure(i.ref);
+      const meaning = ICON_MEANING[i.icon_type] || i.icon_type;
+      push(rec, meaning, `Icon: ${meaning}`);
+    });
+
+    Object.values(state.notes || {}).forEach((n) => {
+      const rec = byRef.get(n.ref);
+      if (rec) push(rec, n.text, 'Note');
+    });
+    Object.values(state.bookmarks || {}).forEach((b) => {
+      const rec = byRef.get(b.ref);
+      if (rec) push(rec, 'bookmark', 'Bookmark');
+    });
+    (state.personal || []).forEach((p) => {
+      [p.source_ref, p.target_ref].forEach((r) => {
+        const rec = byRef.get(r);
+        if (rec) push(rec, 'precept connection', 'Precept');
+      });
+    });
+
+    const tokens = normSearch(q).split(/\s+/).filter(Boolean);
+    return [...byRef.values()]
+      .filter((rec) => {
+        const hay = normSearch(rec.terms.join(' '));
+        return tokens.every((tk) => hay.includes(tk));
+      })
+      .slice(0, 8);
+  })() : [];
+
+  const nothing = !ref && !subj.length && !prec.length && !chainRes.length && !savedTrails.length && !knowledge.length && !notes.length && !verses.length && !topicMatches.length && !markedScripture.length;
 
   return (
     <div className="py-2">
@@ -137,6 +213,21 @@ export default function SearchResults({ query, onPick }) {
       {notes.length > 0 && (
         <ResultGroup label="My notes">
           {notes.map((n) => { const r = parseReference(n.ref); return <ResultRow key={n.ref} title={n.ref} meta={n.text} onClick={() => go(() => actions.goToChapter(r.book, r.chapter, r.verse), '/', { type: 'note', ref: n.ref })} />; })}
+        </ResultGroup>
+      )}
+      {markedScripture.length > 0 && (
+        <ResultGroup label="Marked Scripture">
+          {markedScripture.map((m) => {
+            const r = parseReference(m.ref);
+            return (
+              <ResultRow
+                key={m.ref}
+                title={m.ref}
+                meta={m.labels.join(' · ')}
+                onClick={() => go(() => actions.goToChapter(r.book, r.chapter, r.verse), '/', { type: 'marked-scripture', ref: m.ref })}
+              />
+            );
+          })}
         </ResultGroup>
       )}
       {nothing && (
