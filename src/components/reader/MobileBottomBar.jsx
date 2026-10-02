@@ -32,7 +32,7 @@ export default function MobileBottomBar() {
             </button>
             <div className="min-w-0 flex-1 leading-tight">
               <div className="text-[11px] font-semibold truncate">{audio.chapterRef}{audio.currentVerse ? ` · v${audio.currentVerse}` : ''}</div>
-              <div className="text-[9px] opacity-80 truncate">{audio.mode === 'media' ? 'Lock-screen audio test' : 'Device voice'}</div>
+              <div className="text-[9px] opacity-80 truncate">{audio.mode === 'media' ? 'Public-domain KJV audio' : 'Device voice fallback'}</div>
             </div>
             <button onClick={audio.onStop} aria-label="Stop Bible audio" className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
               <Square className="w-4 h-4" />
