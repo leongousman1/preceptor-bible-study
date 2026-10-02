@@ -1,11 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBibleSpeech } from '@/lib/useBibleSpeech';
 
-const GENESIS_1_URL = 'https://publicdomainaudiobibles.com/content/mp3/KJV/GEN01.mp3';
+const PUBLIC_DOMAIN_KJV_BASE = 'https://publicdomainaudiobibles.com/content/mp3/KJV/';
+
+// Public-domain KJV chapter audio. This intentionally covers the 66-book canon
+// only. Apocrypha remains on the existing device-voice fallback until a
+// compatible public-domain human-audio source is approved.
+const KJV_AUDIO_BOOK_CODE = {
+  Genesis: 'GEN', Exodus: 'EXO', Leviticus: 'LEV', Numbers: 'NUM', Deuteronomy: 'DEU',
+  Joshua: 'JOS', Judges: 'JDG', Ruth: 'RUT', '1 Samuel': '1SA', '2 Samuel': '2SA',
+  '1 Kings': '1KI', '2 Kings': '2KI', '1 Chronicles': '1CH', '2 Chronicles': '2CH',
+  Ezra: 'EZR', Nehemiah: 'NEH', Esther: 'EST', Job: 'JOB', Psalms: 'PSA',
+  Proverbs: 'PRO', Ecclesiastes: 'ECC', 'Song of Solomon': 'SNG', Isaiah: 'ISA',
+  Jeremiah: 'JER', Lamentations: 'LAM', Ezekiel: 'EZK', Daniel: 'DAN', Hosea: 'HOS',
+  Joel: 'JOL', Amos: 'AMO', Obadiah: 'OBA', Jonah: 'JON', Micah: 'MIC', Nahum: 'NAH',
+  Habakkuk: 'HAB', Zephaniah: 'ZEP', Haggai: 'HAG', Zechariah: 'ZEC', Malachi: 'MAL',
+  Matthew: 'MAT', Mark: 'MRK', Luke: 'LUK', John: 'JHN', Acts: 'ACT', Romans: 'ROM',
+  '1 Corinthians': '1CO', '2 Corinthians': '2CO', Galatians: 'GAL', Ephesians: 'EPH',
+  Philippians: 'PHP', Colossians: 'COL', '1 Thessalonians': '1TH', '2 Thessalonians': '2TH',
+  '1 Timothy': '1TI', '2 Timothy': '2TI', Titus: 'TIT', Philemon: 'PHM', Hebrews: 'HEB',
+  James: 'JAS', '1 Peter': '1PE', '2 Peter': '2PE', '1 John': '1JN', '2 John': '2JN',
+  '3 John': '3JN', Jude: 'JUD', Revelation: 'REV',
+};
 
 function mediaUrlFor(book, chapter) {
-  if (book === 'Genesis' && Number(chapter) === 1) return GENESIS_1_URL;
-  return null;
+  const code = KJV_AUDIO_BOOK_CODE[book];
+  const chapterNumber = Number(chapter);
+  if (!code || !Number.isInteger(chapterNumber) || chapterNumber < 1) return null;
+  return `${PUBLIC_DOMAIN_KJV_BASE}${code}${String(chapterNumber).padStart(2, '0')}.mp3`;
 }
 
 function buildApproximateCues(verses, duration) {
@@ -95,7 +117,7 @@ export function useFreeBibleAudio({ book, chapter, verses, chapterRef, onVerseSt
       navigator.mediaSession.metadata = new MediaMetadata({
         title: chapterRef || 'Daily Reading',
         artist: 'Bible Preceptor',
-        album: 'KJV Daily Reading',
+        album: 'KJV Public Domain Audio',
       });
       navigator.mediaSession.setActionHandler('play', () => audio.play());
       navigator.mediaSession.setActionHandler('pause', () => audio.pause());
@@ -252,6 +274,6 @@ export function useFreeBibleAudio({ book, chapter, verses, chapterRef, onVerseSt
     mediaSessionSupported,
     mediaReady: mode === 'media' && mediaReady,
     mode,
-    proofOfConcept: !!sourceUrl,
+    publicDomainMedia: !!sourceUrl,
   }), [sourceUrl, speech.supported, speech.keepAwakeSupported, effectiveState, effectiveVerse, effectiveRate, play, pause, resume, stop, setRate, mediaSessionSupported, mediaReady, mode]);
 }
