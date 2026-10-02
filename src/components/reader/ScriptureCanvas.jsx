@@ -274,6 +274,11 @@ export default function ScriptureCanvas() {
                 onSetFunctionalIcon={(iconType) => actions.setFunctionalIcon(ref, iconType)}
                 onMoveFunctionalIcon={(xNorm, yNorm) => actions.moveFunctionalIcon(ref, xNorm, yNorm)}
                 onRemoveFunctionalIcon={() => actions.removeFunctionalIcon(ref)}
+                onListenFromHere={() => {
+                  actions.selectVerse(v.verse);
+                  setFollowingAudio(true);
+                  speech.play(v.verse);
+                }}
                 onClick={() => {
                   actions.selectVerse(v.verse);
                   if (isMobile) setInsightsOpen(true);
