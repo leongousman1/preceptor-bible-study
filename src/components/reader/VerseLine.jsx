@@ -112,6 +112,8 @@ export default function VerseLine({
   text,
   selected,
   hasPrecepts,
+  preceptRefs = [],
+  onFollowPreceptRef,
   hasNote,
   bookmarked,
   highlight,
@@ -300,6 +302,25 @@ export default function VerseLine({
           </button>
         )}
       </div>
+
+      {preceptRefs.length > 0 && (
+        <div className="ml-10 mr-3 mt-1 flex items-center gap-1.5 flex-wrap" aria-label="Scripture connections">
+          {preceptRefs.slice(0, 3).map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onFollowPreceptRef?.(item); }}
+              className={`h-7 px-2 rounded border text-[11px] font-medium tracking-wide ${item.direction === 'out' ? 'border-gold/40 text-gold hover:bg-gold-muted' : 'border-hairline text-ink-muted hover:text-gold hover:border-gold/40'}`}
+              title={item.direction === 'out' ? 'Follow Precept connection' : 'Follow backlink to source'}
+            >
+              {item.label}
+            </button>
+          ))}
+          {preceptRefs.length > 3 && (
+            <span className="text-[11px] text-ink-muted">+{preceptRefs.length - 3} more</span>
+          )}
+        </div>
+      )}
 
       {iconPickerOpen && (
         <div
