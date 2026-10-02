@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
@@ -9,6 +9,7 @@ import SearchResults from '@/components/search/SearchResults';
 
 export default function SearchBox() {
   const navigate = useNavigate();
+  const rootRef = useRef(null);
   const { user } = useAuth();
   const { state, actions } = useStudy();
   const [q, setQ] = useState('');
@@ -17,11 +18,11 @@ export default function SearchBox() {
   const [pickChapter, setPickChapter] = useState(state.reading.chapter || 1);
   const [pickVerse, setPickVerse] = useState(state.reading.verse || 1);
   const selectedBook = BOOKS.find((b) => b.name === pickBook) || BOOKS[0];
-  const { data: pickerChapterData } = useChapter(pickBook, pickChapter);
-  const verseCount = pickerChapterData?.verses?.length || 1;
+  const { data: pickerChapterData, isLoading: pickerChapterLoading } = useChapter(pickBook, pickChapter);
+  const verseCount = pickerChapterData?.verses?.length || 0;
 
   useEffect(() => {
-    if (pickVerse > verseCount) setPickVerse(1);
+    if (verseCount > 0 && pickVerse > verseCount) setPickVerse(1);
   }, [verseCount, pickVerse]);
 
   const openPassage = (book, chapter, verse) => {
@@ -59,11 +60,16 @@ export default function SearchBox() {
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
+  useEffect(() => {
+    const onPointerDown = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, []);
+
   return (
-    <div
-      className="relative w-full"
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
-    >
+    <div ref={rootRef} className="relative w-full">
       <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
       <input
         value={q}
@@ -105,20 +111,24 @@ export default function SearchBox() {
                 {Array.from({ length: selectedBook.chapters }, (_, i) => i + 1).map((c) => <option key={c} value={c}>Ch {c}</option>)}
               </select>
               <select
-                value={pickVerse}
+                value={verseCount > 0 ? pickVerse : ''}
                 onChange={(e) => setPickVerse(Number(e.target.value))}
                 aria-label="Verse"
-                className="h-9 rounded-md border border-hairline bg-canvas px-2 text-xs text-ink"
+                disabled={pickerChapterLoading || verseCount === 0}
+                className="h-9 rounded-md border border-hairline bg-canvas px-2 text-xs text-ink disabled:opacity-50"
               >
+                {pickerChapterLoading && <option value="">Loading verses…</option>}
+                {!pickerChapterLoading && verseCount === 0 && <option value="">No verses</option>}
                 {Array.from({ length: verseCount }, (_, i) => i + 1).map((v) => <option key={v} value={v}>V {v}</option>)}
               </select>
             </div>
             <button
               type="button"
               onClick={() => openPassage(pickBook, pickChapter, pickVerse)}
-              className="mt-2 w-full h-9 rounded-md bg-gold text-canvas text-xs font-semibold"
+              disabled={pickerChapterLoading || verseCount === 0}
+              className="mt-2 w-full h-9 rounded-md bg-gold text-canvas text-xs font-semibold disabled:opacity-50"
             >
-              Go to {pickBook} {pickChapter}:{pickVerse}
+              {pickerChapterLoading ? 'Loading verses…' : `Go to ${pickBook} ${pickChapter}:${pickVerse}`}
             </button>
           </div>
           {q.trim() && <SearchResults query={q} onPick={() => { setOpen(false); setQ(''); }} />}
