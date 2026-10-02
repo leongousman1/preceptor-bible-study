@@ -106,6 +106,7 @@ export function StudyProvider({ children }) {
   const preceptCreating = useRef(new Set());
   const stateRef = useRef(state);
   const profileTimer = useRef(null);
+  const readerProfileTimer = useRef(null);
   const userIdRef = useRef(null);
   const planRef = useRef(null);
 
@@ -192,7 +193,16 @@ export function StudyProvider({ children }) {
         const fontSize = profile.font_size ?? 18;
         const activated = profile.activated ?? false;
         activatedRef.current = activated;
-        const placed = trail ? place({ ...DEFAULT }, trail.steps[trail.cursor]?.ref || trail.origin) : DEFAULT;
+        const savedReader = profile.reader_position && profile.reader_position.book && profile.reader_position.chapter
+          ? {
+              book: profile.reader_position.book,
+              chapter: Number(profile.reader_position.chapter),
+              verse: Number(profile.reader_position.verse) || 1,
+            }
+          : null;
+        const placed = savedReader
+          ? { reading: savedReader, selected: savedReader.verse }
+          : (trail ? place({ ...DEFAULT }, trail.steps[trail.cursor]?.ref || trail.origin) : DEFAULT);
         setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, highlights: highlightsMap, underlines: underlinesMap, icons: iconsMap, personal: personalArr, personalSubjects: personalSubjectsArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
         if (trail) track('study_resumed', { ref: trail.steps[trail.cursor]?.ref || trail.origin, subject_id: trail.subjectId, chain_id: trail.chainId });
       } catch (e) {
@@ -217,6 +227,20 @@ export function StudyProvider({ children }) {
       q[key] = task.then(() => {}, () => {});
       return task;
     };
+    const scheduleReaderPositionSave = (reading) => {
+      clearTimeout(readerProfileTimer.current);
+      readerProfileTimer.current = setTimeout(() => {
+        if (!profileId.current || !reading?.book || !reading?.chapter) return;
+        const reader_position = {
+          book: reading.book,
+          chapter: Number(reading.chapter),
+          verse: Number(reading.verse) || 1,
+        };
+        base44.entities.StudyProfile.update(profileId.current, { reader_position })
+          .catch((e) => console.error('Reader position save failed:', e));
+      }, 500);
+    };
+
     // Debounced persist of trail + font_size to the user's profile record.
     const scheduleProfileSave = () => {
       clearTimeout(profileTimer.current);
@@ -233,8 +257,18 @@ export function StudyProvider({ children }) {
     };
 
     return {
-      goToChapter: (book, chapter, verse = null) => setState((s) => ({ ...s, reading: { book, chapter, verse }, selected: verse })),
-      selectVerse: (verse) => setState((s) => ({ ...s, selected: verse })),
+      goToChapter: (book, chapter, verse = 1) => {
+        const nextReading = { book, chapter, verse: verse || 1 };
+        scheduleReaderPositionSave(nextReading);
+        setState((s) => ({ ...s, reading: nextReading, selected: nextReading.verse }));
+      },
+      selectVerse: (verse) => {
+        setState((s) => {
+          const nextReading = { ...s.reading, verse: verse || 1 };
+          scheduleReaderPositionSave(nextReading);
+          return { ...s, reading: nextReading, selected: nextReading.verse };
+        });
+      },
       startStudy: (refStr, { subjectId = null, chainId = null, cause = 'new-study', worldviewTopicId = null, worldviewClaimId = null } = {}) => {
         setKnowledgeHandoff(false);
         setState((s) => { const trail = newTrail(refStr, cause, subjectId, chainId, worldviewTopicId, worldviewClaimId); scheduleProfileSave(); return place({ ...s, trail }, refStr); });
