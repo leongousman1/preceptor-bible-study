@@ -34,7 +34,16 @@ export default function SearchBox() {
   const submitTypedReference = () => {
     const ref = parseReference(q);
     if (!ref) return false;
-    openPassage(ref.book, ref.chapter, ref.verse || 1);
+    if (ref.verse) {
+      openPassage(ref.book, ref.chapter, ref.verse);
+      return true;
+    }
+    // Chapter-only references should NOT navigate yet. Stage the picker at
+    // that book/chapter so the user can choose a verse first.
+    setPickBook(ref.book);
+    setPickChapter(ref.chapter);
+    setPickVerse(1);
+    setOpen(true);
     return true;
   };
 
