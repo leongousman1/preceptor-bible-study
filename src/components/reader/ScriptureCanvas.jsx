@@ -80,10 +80,10 @@ export default function ScriptureCanvas() {
     track('passage_opened', { ref: `${book} ${chapter}` });
   }, [data, book, chapter]);
 
-  // --- Daily Reading audio (browser TTS, verse-by-verse) ---
-  // Audio shares the SAME ReadingPlan progress as manual reading; there is no
-  // separate audio-progress model. Trail-safe: only writes ReadingPlan, never
-  // the Study Trail. Controls render only for today's assigned / resume chapter.
+  // --- Bible Reader audio ---
+  // General Reader playback can start anywhere without mutating Daily Reading.
+  // When the Reader was explicitly opened from Daily Reading, progress continues
+  // to use the existing ReadingPlan. Audio remains Study-Trail-safe.
   const verses = useMemo(() => (data?.verses || []).map((v) => ({ n: v.verse, text: v.text })), [data]);
   const chapterRef = `${book} ${chapter}`;
   const isDailySession = state.readingMode === 'daily';
@@ -126,7 +126,7 @@ export default function ScriptureCanvas() {
       const r = parseChapterRef(next);
       if (r) {
         autoPlayRef.current = { book: r.book, chapter: r.chapter };
-        actions.goToChapter(r.book, r.chapter, null);
+        actions.goToChapter(r.book, r.chapter, 1, { mode: 'daily' });
       }
     }
   }, [plan, isDailySession, book, chapter, markComplete, parseChapterRef, actions]);
