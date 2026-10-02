@@ -4,12 +4,23 @@ import { useStudy } from '@/lib/StudyContext';
 import { useChapter } from '@/lib/useChapter';
 
 const COLORS = [
-  { key: 'yellow', cls: 'bg-yellow-400', label: 'Yellow' },
-  { key: 'green', cls: 'bg-emerald-400', label: 'Green' },
-  { key: 'blue', cls: 'bg-sky-400', label: 'Blue' },
-  { key: 'pink', cls: 'bg-pink-400', label: 'Pink' },
+  { key: 'green', cls: 'bg-emerald-400', label: 'Green — Keys' },
+  { key: 'blue', cls: 'bg-sky-400', label: 'Blue — Law' },
+  { key: 'yellow', cls: 'bg-yellow-400', label: 'Yellow — Elect / Chosen' },
+  { key: 'pink', cls: 'bg-pink-400', label: 'Pink — New Covenant' },
+  { key: 'purple', cls: 'bg-purple-400', label: 'Purple — Prophecy' },
+  { key: 'orange', cls: 'bg-orange-400', label: 'Orange — Promise' },
+  { key: 'red', cls: 'bg-red-400', label: 'Red — Judgment' },
 ];
-const DOT = { yellow: 'bg-yellow-400', green: 'bg-emerald-400', blue: 'bg-sky-400', pink: 'bg-pink-400' };
+const DOT = {
+  green: 'bg-emerald-400',
+  blue: 'bg-sky-400',
+  yellow: 'bg-yellow-400',
+  pink: 'bg-pink-400',
+  purple: 'bg-purple-400',
+  orange: 'bg-orange-400',
+  red: 'bg-red-400',
+};
 
 export default function SelectedVerseHeader({ selRef }) {
   const { state, actions } = useStudy();
@@ -56,14 +67,19 @@ export default function SelectedVerseHeader({ selRef }) {
                 {highlight && <span aria-hidden className={`w-2.5 h-2.5 rounded-full ${DOT[highlight.color]}`} />}
               </button>
               {paletteOpen && (
-                <div className="absolute z-20 mt-1 left-0 flex items-center gap-1.5 rounded-lg border border-hairline bg-surface p-1.5 shadow-lg">
-                  {COLORS.map((c) => (
-                    <button key={c.key} onClick={() => applyColor(c.key)} aria-label={c.label}
-                      className={`w-7 h-7 rounded-md ${c.cls} hover:ring-2 hover:ring-gold/50 ${highlight?.color === c.key ? 'ring-2 ring-gold' : ''}`} />
-                  ))}
+                <div className="absolute z-20 mt-1 left-0 w-64 rounded-lg border border-hairline bg-surface p-2 shadow-lg">
+                  <div className="space-y-1">
+                    {COLORS.map((c) => (
+                      <button key={c.key} onClick={() => applyColor(c.key)} aria-label={c.label}
+                        className={`w-full h-9 px-2 rounded-md flex items-center gap-2 text-left text-sm text-ink hover:bg-surface-hover ${highlight?.color === c.key ? 'ring-1 ring-gold' : ''}`}>
+                        <span aria-hidden className={`w-4 h-4 rounded-sm shrink-0 ${c.cls}`} />
+                        <span>{c.label}</span>
+                      </button>
+                    ))}
+                  </div>
                   {highlight && (
-                    <button onClick={removeHl} aria-label="Remove highlight" className="w-7 h-7 rounded-md border border-hairline text-ink-muted hover:text-ember flex items-center justify-center">
-                      <X className="w-4 h-4" />
+                    <button onClick={removeHl} aria-label="Remove highlight" className="mt-2 w-full h-9 px-2 rounded-md border border-hairline text-sm text-ink-muted hover:text-ember flex items-center gap-2">
+                      <X className="w-4 h-4" /> Remove highlight
                     </button>
                   )}
                 </div>
