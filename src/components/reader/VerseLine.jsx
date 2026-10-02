@@ -151,7 +151,11 @@ export default function VerseLine({
     mark.start_offset === selection.start &&
     mark.end_offset === selection.end;
 
-  const activateRow = () => onClick?.();
+  const activateRow = () => {
+    const browserSelection = window.getSelection?.();
+    if (selection || (browserSelection && !browserSelection.isCollapsed && browserSelection.toString().trim())) return;
+    onClick?.();
+  };
 
   return (
     <div id={`v-${n}`} className="relative">
@@ -175,6 +179,10 @@ export default function VerseLine({
           className="font-body text-ink flex-1 select-text cursor-text"
           style={{ fontSize, lineHeight: 1.75 }}
           onMouseUp={(e) => { e.stopPropagation(); captureSelection(); }}
+          onClick={(e) => {
+            const browserSelection = window.getSelection?.();
+            if (browserSelection && !browserSelection.isCollapsed && browserSelection.toString().trim()) e.stopPropagation();
+          }}
           onTouchEnd={() => setTimeout(captureSelection, 0)}
         >
           <MarkedText text={text} highlight={highlight} underline={underline} />
