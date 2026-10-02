@@ -23,14 +23,14 @@ export default function DailyReading() {
     if (!r) return;
     // Persist resume position (trail-safe) and open in existing Reader.
     savePosition(r.book, r.chapter, 1);
-    actions.goToChapter(r.book, r.chapter, null);
+    actions.goToChapter(r.book, r.chapter, 1, { mode: 'daily' });
     navigate('/');
   };
 
   const resume = () => {
     if (!plan) return;
     savePosition(plan.current_book, plan.current_chapter, plan.current_verse || 1);
-    actions.goToChapter(plan.current_book, plan.current_chapter, plan.current_verse || null);
+    actions.goToChapter(plan.current_book, plan.current_chapter, plan.current_verse || 1, { mode: 'daily' });
     navigate('/');
   };
 
