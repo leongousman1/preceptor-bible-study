@@ -112,6 +112,7 @@ export default function VerseLine({
   text,
   selected,
   hasPrecepts,
+  markupVisible = true,
   preceptRefs = [],
   onFollowPreceptRef,
   hasNote,
@@ -139,6 +140,14 @@ export default function VerseLine({
   useEffect(() => {
     if (!functionalIcon) setDragPos(null);
   }, [functionalIcon]);
+
+  useEffect(() => {
+    if (!markupVisible) {
+      window.getSelection?.()?.removeAllRanges();
+      setSelection(null);
+      setIconPickerOpen(false);
+    }
+  }, [markupVisible]);
   const wholeVerseHighlight = highlight && !validSpan(highlight, text.length) ? highlight.color : null;
   const highlightColor = highlight?.color || null;
   const base = 'w-full text-left flex gap-3 rounded-lg px-3 py-2 transition-colors scroll-mt-40 ring-inset';
@@ -149,6 +158,7 @@ export default function VerseLine({
       : 'hover:bg-surface hover:ring-1 hover:ring-hairline/60';
 
   const captureSelection = () => {
+    if (!markupVisible) return;
     const root = textRef.current;
     const sel = window.getSelection?.();
     if (!root || !sel || sel.rangeCount === 0 || sel.isCollapsed) return;
@@ -251,7 +261,7 @@ export default function VerseLine({
         <span className="font-display text-gold text-sm pt-1.5 w-7 shrink-0 text-right tabular-nums">{n}</span>
         <span
           ref={textRef}
-          className="font-body text-ink flex-1 select-text cursor-text"
+          className={`font-body text-ink flex-1 ${markupVisible ? 'select-text cursor-text' : 'select-text'}`}
           style={{ fontSize, lineHeight: 1.75 }}
           onMouseUp={(e) => { e.stopPropagation(); captureSelection(); }}
           onClick={(e) => {
@@ -263,7 +273,7 @@ export default function VerseLine({
           <MarkedText text={text} highlight={highlight} underline={underline} />
         </span>
         <span className="flex flex-col gap-1.5 pt-2 shrink-0 w-5">
-          <button
+          {markupVisible && <button
             type="button"
             title={functionalIcon ? "Change functional icon" : "Add functional icon"}
             aria-label={functionalIcon ? "Change functional icon" : "Add functional icon"}
@@ -273,10 +283,10 @@ export default function VerseLine({
             {functionalIcon && FunctionalIcon
               ? <FunctionalIcon className="w-4 h-4" aria-hidden />
               : <Plus className="w-3.5 h-3.5" aria-hidden />}
-          </button>
-          {highlightColor && <span aria-hidden className={`w-2 h-2 rounded-full ${DOT_BG[highlightColor]} mt-0.5 ml-1.5`} />}
-          {underline && <><UnderlineIcon className="w-4 h-4 text-gold ml-0.5" aria-hidden /><span className="sr-only">Has trigger underline</span></>}
-          {hasPrecepts && <><Link2 className="w-4 h-4 text-gold ml-0.5" aria-hidden /><span className="sr-only">Has precepts</span></>}
+          </button>}
+          {markupVisible && highlightColor && <span aria-hidden className={`w-2 h-2 rounded-full ${DOT_BG[highlightColor]} mt-0.5 ml-1.5`} />}
+          {markupVisible && underline && <><UnderlineIcon className="w-4 h-4 text-gold ml-0.5" aria-hidden /><span className="sr-only">Has trigger underline</span></>}
+          {markupVisible && hasPrecepts && <><Link2 className="w-4 h-4 text-gold ml-0.5" aria-hidden /><span className="sr-only">Has precepts</span></>
           {hasNote && <><NotebookPen className="w-4 h-4 text-ink-muted ml-0.5" aria-hidden /><span className="sr-only">Has note</span></>}
           {bookmarked && <><Bookmark className="w-4 h-4 text-ember fill-ember ml-0.5" aria-hidden /><span className="sr-only">Bookmarked</span></>}
         </span>
@@ -303,7 +313,7 @@ export default function VerseLine({
         )}
       </div>
 
-      {preceptRefs.length > 0 && (
+      {markupVisible && preceptRefs.length > 0 && (
         <div className="ml-10 mr-3 mt-1 flex items-center gap-1.5 flex-wrap" aria-label="Scripture connections">
           {preceptRefs.slice(0, 3).map((item) => (
             <button
@@ -322,7 +332,7 @@ export default function VerseLine({
         </div>
       )}
 
-      {iconPickerOpen && (
+      {markupVisible && iconPickerOpen && (
         <div
           className="ml-10 mr-3 mt-1 rounded-lg border border-hairline bg-surface p-2 shadow-lg"
           onClick={(e) => e.stopPropagation()}
@@ -363,7 +373,7 @@ export default function VerseLine({
         </div>
       )}
 
-      {selection && (
+      {markupVisible && selection && (
         <div
           className="ml-10 mr-3 mt-1 rounded-lg border border-hairline bg-surface p-2 shadow-lg"
           onClick={(e) => e.stopPropagation()}
