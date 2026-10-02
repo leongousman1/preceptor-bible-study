@@ -21,7 +21,10 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
   const [currentVerse, setCurrentVerse] = useState(null);
   const [rate, setRateState] = useState(1);
 
-  const versesRef = useRef([]);
+  const versesRef = useRef(verses || []);
+  // Keep the fallback speech source synchronized immediately with the current
+  // rendered chapter. This avoids a one-render lag after fast chapter changes.
+  versesRef.current = verses || [];
   const onVerseStartRef = useRef(onVerseStart);
   const onChapterEndRef = useRef(onChapterEnd);
   const rateRef = useRef(1);
@@ -29,7 +32,6 @@ export function useBibleSpeech({ verses, onVerseStart, onChapterEnd }) {
   const stateRef = useRef('idle');
   const wakeLockRef = useRef(null);
 
-  useEffect(() => { versesRef.current = verses || []; }, [verses]);
   useEffect(() => { onVerseStartRef.current = onVerseStart; }, [onVerseStart]);
   useEffect(() => { onChapterEndRef.current = onChapterEnd; }, [onChapterEnd]);
   useEffect(() => { stateRef.current = state; }, [state]);
