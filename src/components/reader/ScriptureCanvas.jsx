@@ -186,13 +186,18 @@ export default function ScriptureCanvas() {
             return (
               <VerseLine key={v.verse} n={v.verse} text={v.text} fontSize={state.settings.fontSize}
                 selected={state.selected === v.verse} hasPrecepts={linked.has(v.verse)}
-                hasNote={!!state.notes[ref]} bookmarked={!!state.bookmarks[ref]} highlighted={state.highlights[ref]?.color || null}
+                hasNote={!!state.notes[ref]} bookmarked={!!state.bookmarks[ref]}
+                highlight={state.highlights[ref] || null} underline={state.underlines[ref] || null}
+                onPhraseHighlight={(span, color) => actions.markPhraseHighlight(ref, color, span)}
+                onRemoveHighlight={() => actions.removeHighlight(ref)}
+                onUnderline={(span) => actions.setTriggerUnderline(ref, span)}
+                onRemoveUnderline={() => actions.removeTriggerUnderline(ref)}
                 onClick={() => {
                   actions.selectVerse(v.verse);
                   if (isMobile) setInsightsOpen(true);
                   if (plan) {
-                    const ref = `${book} ${chapter}`;
-                    const isToday = (plan.today_assigned || []).includes(ref);
+                    const chapterRef = `${book} ${chapter}`;
+                    const isToday = (plan.today_assigned || []).includes(chapterRef);
                     const isCurrent = plan.current_book === book && plan.current_chapter === chapter;
                     if (isToday || isCurrent) savePosition(book, chapter, v.verse);
                   }
