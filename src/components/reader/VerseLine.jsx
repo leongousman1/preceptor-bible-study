@@ -286,7 +286,7 @@ export default function VerseLine({
           </button>}
           {markupVisible && highlightColor && <span aria-hidden className={`w-2 h-2 rounded-full ${DOT_BG[highlightColor]} mt-0.5 ml-1.5`} />}
           {markupVisible && underline && <><UnderlineIcon className="w-4 h-4 text-gold ml-0.5" aria-hidden /><span className="sr-only">Has trigger underline</span></>}
-          {markupVisible && hasPrecepts && <><Link2 className="w-4 h-4 text-gold ml-0.5" aria-hidden /><span className="sr-only">Has precepts</span></>
+          {markupVisible && hasPrecepts && <><Link2 className="w-4 h-4 text-gold ml-0.5" aria-hidden /><span className="sr-only">Has precepts</span></>}
           {hasNote && <><NotebookPen className="w-4 h-4 text-ink-muted ml-0.5" aria-hidden /><span className="sr-only">Has note</span></>}
           {bookmarked && <><Bookmark className="w-4 h-4 text-ember fill-ember ml-0.5" aria-hidden /><span className="sr-only">Bookmarked</span></>}
         </span>
