@@ -44,7 +44,7 @@ export default function AudioBar({
           <Play className="w-4 h-4" /> Listen
         </button>
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-ink truncate">{chapterRef || 'Daily Reading'}</div>
+          <div className="text-xs font-semibold text-ink truncate">{chapterRef || 'Bible Reader'}</div>
           <div className="text-[11px] text-ink-muted">{mode === 'media' ? 'Public-domain KJV audio · $0 API' : 'Free device voice · no API usage'}</div>
         </div>
       </div>
@@ -55,7 +55,7 @@ export default function AudioBar({
     <div
       className="hidden md:flex fixed z-50 left-3 right-3 bottom-[calc(5.4rem+env(safe-area-inset-bottom))] md:left-auto md:right-5 md:bottom-5 md:w-[26rem] h-14 rounded-2xl border border-hairline bg-surface/95 backdrop-blur shadow-[0_14px_45px_rgba(0,0,0,0.55)] px-2.5 flex items-center gap-2"
       role="region"
-      aria-label="Daily Reading audio player"
+      aria-label="Bible audio player"
     >
       <button
         onClick={state === 'playing' ? onPause : onResume}
@@ -67,7 +67,7 @@ export default function AudioBar({
 
       <div className="min-w-0 flex-1 leading-tight">
         <div className="text-xs font-semibold text-ink truncate">
-          {chapterRef || 'Daily Reading'}{currentVerse ? ` · v${currentVerse}` : ''}
+          {chapterRef || 'Bible Reader'}{currentVerse ? ` · v${currentVerse}` : ''}
         </div>
         <div className="text-[10px] text-ink-muted truncate">
           {state === 'playing' ? 'Reading' : 'Paused'}{keepAwakeSupported && state === 'playing' ? ' · screen awake' : ''}
