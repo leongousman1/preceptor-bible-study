@@ -187,7 +187,11 @@ export function useFreeBibleAudio({ book, chapter, verses, chapterRef, onVerseSt
   }, [sourceUrl, verses, mediaSessionSupported, setupMediaSession]);
 
   const play = useCallback(async (fromVerse = 1) => {
-    if (!sourceUrl) {
+    // Chapter MP3s are public-domain and preserve lock-screen controls, but
+    // they do not expose verse timestamps. For a specific verse start, use
+    // device speech so the requested verse is exact rather than approximate.
+    if (!sourceUrl || Number(fromVerse) > 1) {
+      if (audioRef.current) destroyMedia();
       setMode('speech');
       speech.play(fromVerse);
       return;
