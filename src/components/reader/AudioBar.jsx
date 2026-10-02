@@ -11,6 +11,7 @@ export default function AudioBar({
   currentVerse,
   chapterRef,
   rate,
+  mode = 'speech',
   following = true,
   onFollow,
   onPlay,
@@ -44,7 +45,7 @@ export default function AudioBar({
         </button>
         <div className="min-w-0">
           <div className="text-xs font-semibold text-ink truncate">{chapterRef || 'Daily Reading'}</div>
-          <div className="text-[11px] text-ink-muted">Free device voice · no API usage</div>
+          <div className="text-[11px] text-ink-muted">{mode === 'media' ? 'Public-domain KJV audio · $0 API' : 'Free device voice · no API usage'}</div>
         </div>
       </div>
     );
