@@ -208,6 +208,7 @@ export default function ScriptureCanvas() {
           currentVerse={speech.currentVerse}
           chapterRef={chapterRef}
           rate={speech.rate}
+          mode={speech.mode}
           following={followingAudio}
           onFollow={returnToAudio}
           onPlay={() => { setFollowingAudio(true); speech.play(startVerse); }}
