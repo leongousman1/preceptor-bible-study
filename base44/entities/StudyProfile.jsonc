@@ -14,6 +14,10 @@
       "type": "boolean",
       "default": false,
       "description": "Whether the user has reached activation (first qualifying precept follow). Durable across reload/logout/login/device."
+    },
+    "reader_position": {
+      "type": "object",
+      "description": "Last general Bible Reader position, independent from Daily Reading progress: { book, chapter, verse }."
     }
   },
   "rls": {
