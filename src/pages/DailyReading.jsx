@@ -29,8 +29,17 @@ export default function DailyReading() {
 
   const resume = () => {
     if (!plan) return;
-    savePosition(plan.current_book, plan.current_chapter, plan.current_verse || 1);
-    actions.goToChapter(plan.current_book, plan.current_chapter, plan.current_verse || 1, { mode: 'daily' });
+    const verse = plan.current_verse || 1;
+    savePosition(plan.current_book, plan.current_chapter, verse);
+    try {
+      sessionStorage.setItem('bp:autoPlayDaily', JSON.stringify({
+        book: plan.current_book,
+        chapter: plan.current_chapter,
+        verse,
+        at: Date.now(),
+      }));
+    } catch {}
+    actions.goToChapter(plan.current_book, plan.current_chapter, verse, { mode: 'daily' });
     navigate('/');
   };
 
