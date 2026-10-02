@@ -86,12 +86,16 @@ export default function ScriptureCanvas() {
   // the Study Trail. Controls render only for today's assigned / resume chapter.
   const verses = useMemo(() => (data?.verses || []).map((v) => ({ n: v.verse, text: v.text })), [data]);
   const chapterRef = `${book} ${chapter}`;
-  const isDailyChapter = !!plan && (
+  const isDailySession = state.readingMode === 'daily';
+  const isDailyChapter = !!plan && isDailySession && (
     (plan.today_assigned || []).includes(chapterRef) ||
     (plan.current_book === book && plan.current_chapter === chapter)
   );
-  const startVerse = plan && plan.current_book === book && plan.current_chapter === chapter
-    ? (plan.current_verse || 1) : 1;
+  const startVerse = state.reading.verse || (
+    plan && isDailySession && plan.current_book === book && plan.current_chapter === chapter
+      ? (plan.current_verse || 1)
+      : 1
+  );
 
   const autoPlayRef = useRef(null);
   const [followingAudio, setFollowingAudio] = useState(true);
@@ -111,7 +115,7 @@ export default function ScriptureCanvas() {
     if (followingAudio) centerVerse(n);
   }, [plan, isDailyChapter, book, chapter, savePosition, followingAudio, centerVerse]);
   const onChapterEnd = useCallback(() => {
-    if (!plan) return;
+    if (!plan || !isDailySession) return;
     const ref = `${book} ${chapter}`;
     const assigned = plan.today_assigned || [];
     const completed = plan.today_completed || [];
@@ -125,7 +129,7 @@ export default function ScriptureCanvas() {
         actions.goToChapter(r.book, r.chapter, null);
       }
     }
-  }, [plan, book, chapter, markComplete, parseChapterRef, actions]);
+  }, [plan, isDailySession, book, chapter, markComplete, parseChapterRef, actions]);
 
   const speech = useFreeBibleAudio({ book, chapter, verses, chapterRef, onVerseStart, onChapterEnd });
 
@@ -200,7 +204,7 @@ export default function ScriptureCanvas() {
           {markupVisible ? 'Clean' : 'Markup'}
         </button>
       </div>
-      {isDailyChapter && (
+      {(
         <AudioBar
           supported={speech.supported}
           keepAwakeSupported={speech.keepAwakeSupported}
@@ -257,7 +261,7 @@ export default function ScriptureCanvas() {
                     const chapterRef = `${book} ${chapter}`;
                     const isToday = (plan.today_assigned || []).includes(chapterRef);
                     const isCurrent = plan.current_book === book && plan.current_chapter === chapter;
-                    if (isToday || isCurrent) savePosition(book, chapter, v.verse);
+                    if (state.readingMode === 'daily' && (isToday || isCurrent)) savePosition(book, chapter, v.verse);
                   }
                 }} />
             );
