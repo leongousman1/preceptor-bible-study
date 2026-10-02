@@ -1,5 +1,5 @@
-import React from 'react';
-import { Bookmark, Link2, NotebookPen } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Bookmark, Link2, NotebookPen, Underline as UnderlineIcon, X } from 'lucide-react';
 
 // Highlight colors are semantic topic marks, not brand tokens.
 // Literal class maps so Tailwind JIT generates each variant.
@@ -30,6 +30,15 @@ const TINT_BG = {
   orange: 'bg-orange-400/10',
   red: 'bg-red-400/10',
 };
+const PHRASE_BG = {
+  green: 'bg-emerald-300/35',
+  blue: 'bg-sky-300/35',
+  yellow: 'bg-yellow-300/35',
+  pink: 'bg-pink-300/35',
+  purple: 'bg-purple-300/35',
+  orange: 'bg-orange-300/35',
+  red: 'bg-red-300/35',
+};
 const DOT_BG = {
   green: 'bg-emerald-400',
   blue: 'bg-sky-400',
@@ -39,31 +48,198 @@ const DOT_BG = {
   orange: 'bg-orange-400',
   red: 'bg-red-400',
 };
+const PICKER = [
+  { key: 'green', cls: 'bg-emerald-400', label: 'Keys' },
+  { key: 'blue', cls: 'bg-sky-400', label: 'Law' },
+  { key: 'yellow', cls: 'bg-yellow-400', label: 'Elect / Chosen' },
+  { key: 'pink', cls: 'bg-pink-400', label: 'New Covenant' },
+  { key: 'purple', cls: 'bg-purple-400', label: 'Prophecy' },
+  { key: 'orange', cls: 'bg-orange-400', label: 'Promise' },
+  { key: 'red', cls: 'bg-red-400', label: 'Judgment' },
+];
 
-export default function VerseLine({ n, text, selected, hasPrecepts, hasNote, bookmarked, highlighted, fontSize, onClick }) {
-  const hl = highlighted || null;
+const validSpan = (mark, length) =>
+  !!mark &&
+  Number.isFinite(mark.start_offset) &&
+  Number.isFinite(mark.end_offset) &&
+  mark.start_offset >= 0 &&
+  mark.end_offset > mark.start_offset &&
+  mark.end_offset <= length;
+
+function MarkedText({ text, highlight, underline }) {
+  const hasHighlightSpan = validSpan(highlight, text.length);
+  const hasUnderlineSpan = validSpan(underline, text.length);
+  if (!hasHighlightSpan && !hasUnderlineSpan) return text;
+
+  const points = new Set([0, text.length]);
+  if (hasHighlightSpan) {
+    points.add(highlight.start_offset);
+    points.add(highlight.end_offset);
+  }
+  if (hasUnderlineSpan) {
+    points.add(underline.start_offset);
+    points.add(underline.end_offset);
+  }
+  const boundaries = [...points].sort((a, b) => a - b);
+
+  return boundaries.slice(0, -1).map((start, i) => {
+    const end = boundaries[i + 1];
+    const inHighlight = hasHighlightSpan && start >= highlight.start_offset && end <= highlight.end_offset;
+    const inUnderline = hasUnderlineSpan && start >= underline.start_offset && end <= underline.end_offset;
+    const classes = [
+      inHighlight ? `${PHRASE_BG[highlight.color] || ''} rounded-[2px]` : '',
+      inUnderline ? 'underline decoration-gold decoration-2 underline-offset-4' : '',
+    ].filter(Boolean).join(' ');
+    return <span key={`${start}-${end}`} className={classes}>{text.slice(start, end)}</span>;
+  });
+}
+
+export default function VerseLine({
+  n,
+  text,
+  selected,
+  hasPrecepts,
+  hasNote,
+  bookmarked,
+  highlight,
+  underline,
+  fontSize,
+  onClick,
+  onPhraseHighlight,
+  onRemoveHighlight,
+  onUnderline,
+  onRemoveUnderline,
+}) {
+  const textRef = useRef(null);
+  const [selection, setSelection] = useState(null);
+  const wholeVerseHighlight = highlight && !validSpan(highlight, text.length) ? highlight.color : null;
+  const highlightColor = highlight?.color || null;
   const base = 'w-full text-left flex gap-3 rounded-lg px-3 py-2 transition-colors scroll-mt-40 ring-inset';
-  const stateCls = hl
-    ? `${TINT_BG[hl]} ${BAR_SHADOW[hl]} ${selected ? 'ring-1 ring-gold/35' : 'hover:ring-1 hover:ring-hairline/60'}`
+  const stateCls = wholeVerseHighlight
+    ? `${TINT_BG[wholeVerseHighlight]} ${BAR_SHADOW[wholeVerseHighlight]} ${selected ? 'ring-1 ring-gold/35' : 'hover:ring-1 hover:ring-hairline/60'}`
     : selected
       ? 'bg-gold-muted shadow-[inset_3px_0_0_#D4A359] ring-1 ring-gold/25'
       : 'hover:bg-surface hover:ring-1 hover:ring-hairline/60';
+
+  const captureSelection = () => {
+    const root = textRef.current;
+    const sel = window.getSelection?.();
+    if (!root || !sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+    const range = sel.getRangeAt(0);
+    if (!root.contains(range.startContainer) || !root.contains(range.endContainer)) return;
+
+    const before = range.cloneRange();
+    before.selectNodeContents(root);
+    before.setEnd(range.startContainer, range.startOffset);
+    const raw = range.toString();
+    const leading = raw.match(/^\s*/)?.[0]?.length || 0;
+    const selectedText = raw.trim();
+    if (!selectedText) return;
+    const start = before.toString().length + leading;
+    const end = start + selectedText.length;
+    setSelection({ start, end, text: selectedText });
+  };
+
+  const clearBrowserSelection = () => {
+    window.getSelection?.()?.removeAllRanges();
+    setSelection(null);
+  };
+
+  const sameSpan = (mark) =>
+    selection &&
+    validSpan(mark, text.length) &&
+    mark.start_offset === selection.start &&
+    mark.end_offset === selection.end;
+
+  const activateRow = () => onClick?.();
+
   return (
-    <button
-      id={`v-${n}`}
-      onClick={onClick}
-      aria-pressed={selected}
-      aria-label={hl ? `Highlighted ${hl}: ${HIGHLIGHT_LABEL[hl] || hl}` : undefined}
-      className={`${base} ${stateCls}`}
-    >
-      <span className="font-display text-gold text-sm pt-1.5 w-7 shrink-0 text-right tabular-nums">{n}</span>
-      <span className="font-body text-ink flex-1" style={{ fontSize, lineHeight: 1.75 }}>{text}</span>
-      <span className="flex flex-col gap-1.5 pt-2 shrink-0 w-4">
-        {hl && <span aria-hidden className={`w-2 h-2 rounded-full ${DOT_BG[hl]} mt-0.5`} />}
-        {hasPrecepts && <><Link2 className="w-4 h-4 text-gold" aria-hidden /><span className="sr-only">Has precepts</span></>}
-        {hasNote && <><NotebookPen className="w-4 h-4 text-ink-muted" aria-hidden /><span className="sr-only">Has note</span></>}
-        {bookmarked && <><Bookmark className="w-4 h-4 text-ember fill-ember" aria-hidden /><span className="sr-only">Bookmarked</span></>}
-      </span>
-    </button>
+    <div id={`v-${n}`} className="relative">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={activateRow}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            activateRow();
+          }
+        }}
+        aria-pressed={selected}
+        aria-label={highlightColor ? `Highlighted ${highlightColor}: ${HIGHLIGHT_LABEL[highlightColor] || highlightColor}` : undefined}
+        className={`${base} ${stateCls}`}
+      >
+        <span className="font-display text-gold text-sm pt-1.5 w-7 shrink-0 text-right tabular-nums">{n}</span>
+        <span
+          ref={textRef}
+          className="font-body text-ink flex-1 select-text cursor-text"
+          style={{ fontSize, lineHeight: 1.75 }}
+          onMouseUp={(e) => { e.stopPropagation(); captureSelection(); }}
+          onTouchEnd={() => setTimeout(captureSelection, 0)}
+        >
+          <MarkedText text={text} highlight={highlight} underline={underline} />
+        </span>
+        <span className="flex flex-col gap-1.5 pt-2 shrink-0 w-4">
+          {highlightColor && <span aria-hidden className={`w-2 h-2 rounded-full ${DOT_BG[highlightColor]} mt-0.5`} />}
+          {underline && <><UnderlineIcon className="w-4 h-4 text-gold" aria-hidden /><span className="sr-only">Has trigger underline</span></>}
+          {hasPrecepts && <><Link2 className="w-4 h-4 text-gold" aria-hidden /><span className="sr-only">Has precepts</span></>}
+          {hasNote && <><NotebookPen className="w-4 h-4 text-ink-muted" aria-hidden /><span className="sr-only">Has note</span></>}
+          {bookmarked && <><Bookmark className="w-4 h-4 text-ember fill-ember" aria-hidden /><span className="sr-only">Bookmarked</span></>}
+        </span>
+      </div>
+
+      {selection && (
+        <div
+          className="ml-10 mr-3 mt-1 rounded-lg border border-hairline bg-surface p-2 shadow-lg"
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          <div className="text-[11px] uppercase tracking-[0.14em] text-ink-muted mb-2 truncate">
+            Mark selected phrase
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {PICKER.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                title={`Highlight: ${c.label}`}
+                aria-label={`Highlight selected phrase: ${c.label}`}
+                onClick={() => {
+                  onPhraseHighlight?.(selection, c.key);
+                  clearBrowserSelection();
+                }}
+                className={`w-8 h-8 rounded-md ${c.cls} hover:ring-2 hover:ring-gold/60`}
+              />
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                onUnderline?.(selection);
+                clearBrowserSelection();
+              }}
+              className="h-8 px-2.5 rounded-md border border-gold/50 text-gold text-xs font-semibold flex items-center gap-1 hover:bg-gold-muted"
+            >
+              <UnderlineIcon className="w-3.5 h-3.5" /> Underline
+            </button>
+            {sameSpan(highlight) && (
+              <button type="button" onClick={() => { onRemoveHighlight?.(); clearBrowserSelection(); }}
+                className="h-8 px-2 rounded-md border border-hairline text-xs text-ink-muted hover:text-ember">
+                Clear highlight
+              </button>
+            )}
+            {sameSpan(underline) && (
+              <button type="button" onClick={() => { onRemoveUnderline?.(); clearBrowserSelection(); }}
+                className="h-8 px-2 rounded-md border border-hairline text-xs text-ink-muted hover:text-ember">
+                Clear underline
+              </button>
+            )}
+            <button type="button" onClick={clearBrowserSelection} aria-label="Close phrase markup controls"
+              className="ml-auto w-8 h-8 rounded-md border border-hairline text-ink-muted hover:text-ink flex items-center justify-center">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
