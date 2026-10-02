@@ -143,8 +143,11 @@ export default function SearchResults({ query, onPick }) {
             <div className="px-4 py-2">
               <div className="font-display text-lg text-gold mb-2">{formatRef(ref)}</div>
               <div className="flex flex-wrap gap-2">
+                <button onClick={() => go(() => actions.goToChapter(ref.book, ref.chapter, ref.verse || 1, { mode: 'general' }), '/', { type: 'scripture', ref: refStr })} className="h-10 px-3 rounded-lg bg-gold text-canvas text-sm font-semibold">
+                  Open verse
+                </button>
                 {state.trail && (
-                  <button onClick={() => go(() => actions.continueTo(refStr, 'search'), '/', { type: 'scripture', ref: refStr })} className="h-10 px-3 rounded-lg bg-gold text-canvas text-sm font-semibold">
+                  <button onClick={() => go(() => actions.continueTo(refStr, 'search'), '/', { type: 'scripture', ref: refStr })} className="h-10 px-3 rounded-lg border border-hairline hover:bg-surface-hover text-sm">
                     Continue current study
                   </button>
                 )}
@@ -154,7 +157,7 @@ export default function SearchResults({ query, onPick }) {
               </div>
             </div>
           ) : (
-            <ResultRow title={formatRef(ref)} meta="Open chapter" onClick={() => go(() => actions.goToChapter(ref.book, ref.chapter), '/', { type: 'scripture', ref: formatRef(ref) })} />
+            <ResultRow title={formatRef(ref)} meta="Open chapter at verse 1" onClick={() => go(() => actions.goToChapter(ref.book, ref.chapter, 1, { mode: 'general' }), '/', { type: 'scripture', ref: formatRef(ref) })} />
           )}
         </ResultGroup>
       )}
@@ -201,18 +204,18 @@ export default function SearchResults({ query, onPick }) {
         <ResultGroup label="Precepts">
           {prec.map((p) => (
             <ResultRow key={p.id} title={`${p.source_ref} → ${p.target_ref}`} meta={p.provenance === 'personal' ? 'Personal precept' : 'Curated precept'}
-              onClick={() => { const r = parseReference(startVerseRef(p.source_ref)); go(() => actions.goToChapter(r.book, r.chapter, r.verse), '/', { type: 'precept', ref: p.source_ref }); }} />
+              onClick={() => { const r = parseReference(startVerseRef(p.source_ref)); go(() => actions.goToChapter(r.book, r.chapter, r.verse, { mode: 'general' }), '/', { type: 'precept', ref: p.source_ref }); }} />
           ))}
         </ResultGroup>
       )}
       {verses.length > 0 && (
         <ResultGroup label={`In ${book} ${chapter}`}>
-          {verses.map((v) => <ResultRow key={v.verse} title={`${book} ${chapter}:${v.verse}`} meta={v.text} onClick={() => go(() => actions.goToChapter(book, chapter, v.verse), '/', { type: 'verse', ref: verseRef(book, chapter, v.verse) })} />)}
+          {verses.map((v) => <ResultRow key={v.verse} title={`${book} ${chapter}:${v.verse}`} meta={v.text} onClick={() => go(() => actions.goToChapter(book, chapter, v.verse, { mode: 'general' }), '/', { type: 'verse', ref: verseRef(book, chapter, v.verse) })} />)}
         </ResultGroup>
       )}
       {notes.length > 0 && (
         <ResultGroup label="My notes">
-          {notes.map((n) => { const r = parseReference(n.ref); return <ResultRow key={n.ref} title={n.ref} meta={n.text} onClick={() => go(() => actions.goToChapter(r.book, r.chapter, r.verse), '/', { type: 'note', ref: n.ref })} />; })}
+          {notes.map((n) => { const r = parseReference(n.ref); return <ResultRow key={n.ref} title={n.ref} meta={n.text} onClick={() => go(() => actions.goToChapter(r.book, r.chapter, r.verse, { mode: 'general' }), '/', { type: 'note', ref: n.ref })} />; })}
         </ResultGroup>
       )}
       {markedScripture.length > 0 && (
@@ -224,7 +227,7 @@ export default function SearchResults({ query, onPick }) {
                 key={m.ref}
                 title={m.ref}
                 meta={m.labels.join(' · ')}
-                onClick={() => go(() => actions.goToChapter(r.book, r.chapter, r.verse), '/', { type: 'marked-scripture', ref: m.ref })}
+                onClick={() => go(() => actions.goToChapter(r.book, r.chapter, r.verse, { mode: 'general' }), '/', { type: 'marked-scripture', ref: m.ref })}
               />
             );
           })}
