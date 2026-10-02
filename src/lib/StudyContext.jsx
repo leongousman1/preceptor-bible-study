@@ -260,13 +260,16 @@ export function StudyProvider({ children }) {
     return {
       goToChapter: (book, chapter, verse = 1, { mode = null } = {}) => {
         const nextReading = { book, chapter, verse: verse || 1 };
-        scheduleReaderPositionSave(nextReading);
-        setState((s) => ({ ...s, reading: nextReading, readingMode: mode || s.readingMode || 'general', selected: nextReading.verse }));
+        setState((s) => {
+          const nextMode = mode || s.readingMode || 'general';
+          if (nextMode === 'general') scheduleReaderPositionSave(nextReading);
+          return { ...s, reading: nextReading, readingMode: nextMode, selected: nextReading.verse };
+        });
       },
       selectVerse: (verse) => {
         setState((s) => {
           const nextReading = { ...s.reading, verse: verse || 1 };
-          scheduleReaderPositionSave(nextReading);
+          if (s.readingMode !== 'daily') scheduleReaderPositionSave(nextReading);
           return { ...s, reading: nextReading, selected: nextReading.verse };
         });
       },
