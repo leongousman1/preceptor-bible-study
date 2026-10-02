@@ -5,7 +5,7 @@ import { useReadingPlan } from '@/lib/useReadingPlan';
 import { useChapter } from '@/lib/useChapter';
 import { useAllPrecepts } from '@/lib/useCurated';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { verseRef } from '@/lib/bible';
+import { verseRef, startVerseRef } from '@/lib/bible';
 import { track } from '@/lib/telemetry';
 import ChapterHeader from '@/components/reader/ChapterHeader';
 import VerseLine from '@/components/reader/VerseLine';
@@ -27,6 +27,43 @@ export default function ScriptureCanvas() {
       if (r && r.book === book && r.chapter === chapter) for (let v = r.verse; v <= (r.verseEnd || r.verse); v++) set.add(v);
     }));
     return set;
+  }, [precepts, book, chapter]);
+
+  const marginPrecepts = useMemo(() => {
+    const byVerse = new Map();
+    const add = (verseNumber, item) => {
+      if (!byVerse.has(verseNumber)) byVerse.set(verseNumber, []);
+      byVerse.get(verseNumber).push(item);
+    };
+    precepts.forEach((p) => {
+      if (p.source && p.source.book === book && p.source.chapter === chapter) {
+        for (let v = p.source.verse; v <= (p.source.verseEnd || p.source.verse); v++) {
+          add(v, {
+            key: `${p.id || p.source_ref + '|' + p.target_ref}:out:${v}`,
+            direction: 'out',
+            label: `→ ${p.target_ref}`,
+            fromRef: verseRef(book, chapter, v),
+            toRef: startVerseRef(p.target_ref),
+            subjectId: p.subject_id || null,
+            chainId: p.chain_id || null,
+          });
+        }
+      }
+      if (p.target && p.target.book === book && p.target.chapter === chapter) {
+        for (let v = p.target.verse; v <= (p.target.verseEnd || p.target.verse); v++) {
+          add(v, {
+            key: `${p.id || p.source_ref + '|' + p.target_ref}:in:${v}`,
+            direction: 'in',
+            label: `← ${p.source_ref}`,
+            fromRef: verseRef(book, chapter, v),
+            toRef: startVerseRef(p.source_ref),
+            subjectId: p.subject_id || null,
+            chainId: p.chain_id || null,
+          });
+        }
+      }
+    });
+    return byVerse;
   }, [precepts, book, chapter]);
 
   useEffect(() => {
@@ -186,6 +223,8 @@ export default function ScriptureCanvas() {
             return (
               <VerseLine key={v.verse} n={v.verse} text={v.text} fontSize={state.settings.fontSize}
                 selected={state.selected === v.verse} hasPrecepts={linked.has(v.verse)}
+                preceptRefs={marginPrecepts.get(v.verse) || []}
+                onFollowPreceptRef={(item) => actions.followPrecept(item.fromRef, item.toRef, { subjectId: item.subjectId, chainId: item.chainId })}
                 hasNote={!!state.notes[ref]} bookmarked={!!state.bookmarks[ref]}
                 highlight={state.highlights[ref] || null} underline={state.underlines[ref] || null}
                 functionalIcon={state.icons[ref] || null}
