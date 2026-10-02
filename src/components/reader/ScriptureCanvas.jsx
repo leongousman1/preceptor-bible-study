@@ -180,6 +180,26 @@ export default function ScriptureCanvas() {
     if (speech.state === 'playing' || speech.state === 'paused') speech.stop();
   }, [book, chapter]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Daily Reading Resume requests immediate playback after navigation.
+  useEffect(() => {
+    if (!data || state.readingMode !== 'daily') return;
+    let requested = null;
+    try {
+      const raw = sessionStorage.getItem('bp:autoPlayDaily');
+      requested = raw ? JSON.parse(raw) : null;
+    } catch {}
+    if (!requested) return;
+    const fresh = Date.now() - Number(requested.at || 0) < 15000;
+    const matches = requested.book === book && Number(requested.chapter) === Number(chapter);
+    if (!fresh || !matches) {
+      try { sessionStorage.removeItem('bp:autoPlayDaily'); } catch {}
+      return;
+    }
+    try { sessionStorage.removeItem('bp:autoPlayDaily'); } catch {}
+    setFollowingAudio(true);
+    speech.play(Number(requested.verse) || 1);
+  }, [data, book, chapter, state.readingMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Auto-continue: begin verse 1 when the next assigned chapter finishes loading.
   useEffect(() => {
     if (!data || !autoPlayRef.current) return;
@@ -192,7 +212,7 @@ export default function ScriptureCanvas() {
   return (
     <article className="px-4 md:px-12 pb-[calc(11rem+env(safe-area-inset-bottom))] md:pb-24 max-w-3xl">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0"><ChapterHeader /></div>
+        <div className="flex-1 min-w-0"><ChapterHeader verseCount={data?.verses?.length || 1} /></div>
         <button
           type="button"
           onClick={() => setMarkupVisible((v) => !v)}
