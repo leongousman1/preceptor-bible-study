@@ -188,10 +188,14 @@ export default function ScriptureCanvas() {
                 selected={state.selected === v.verse} hasPrecepts={linked.has(v.verse)}
                 hasNote={!!state.notes[ref]} bookmarked={!!state.bookmarks[ref]}
                 highlight={state.highlights[ref] || null} underline={state.underlines[ref] || null}
+                functionalIcon={state.icons[ref] || null}
                 onPhraseHighlight={(span, color) => actions.markPhraseHighlight(ref, color, span)}
                 onRemoveHighlight={() => actions.removeHighlight(ref)}
                 onUnderline={(span) => actions.setTriggerUnderline(ref, span)}
                 onRemoveUnderline={() => actions.removeTriggerUnderline(ref)}
+                onSetFunctionalIcon={(iconType) => actions.setFunctionalIcon(ref, iconType)}
+                onMoveFunctionalIcon={(xNorm, yNorm) => actions.moveFunctionalIcon(ref, xNorm, yNorm)}
+                onRemoveFunctionalIcon={() => actions.removeFunctionalIcon(ref)}
                 onClick={() => {
                   actions.selectVerse(v.verse);
                   if (isMobile) setInsightsOpen(true);
