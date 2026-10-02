@@ -8,8 +8,9 @@ import { useEntitlement } from '@/lib/EntitlementContext';
 import { canCreate, getLimit, RESOURCES } from '@/lib/planPolicy';
 
 const DEFAULT = {
-  reading: { book: 'John', chapter: 1, verse: null },
-  selected: null,
+  reading: { book: 'John', chapter: 1, verse: 1 },
+  readingMode: 'general',
+  selected: 1,
   trail: null,
   notes: {},
   bookmarks: {},
@@ -203,7 +204,7 @@ export function StudyProvider({ children }) {
         const placed = savedReader
           ? { reading: savedReader, selected: savedReader.verse }
           : (trail ? place({ ...DEFAULT }, trail.steps[trail.cursor]?.ref || trail.origin) : DEFAULT);
-        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, highlights: highlightsMap, underlines: underlinesMap, icons: iconsMap, personal: personalArr, personalSubjects: personalSubjectsArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, selected: placed.selected });
+        setState({ ...DEFAULT, activated, notes: notesMap, bookmarks: bookmarksMap, highlights: highlightsMap, underlines: underlinesMap, icons: iconsMap, personal: personalArr, personalSubjects: personalSubjectsArr, savedTrails: savedTrailsArr, savedKnowledge: savedKnowledgeArr, trail, settings: { fontSize }, reading: placed.reading, readingMode: 'general', selected: placed.selected });
         if (trail) track('study_resumed', { ref: trail.steps[trail.cursor]?.ref || trail.origin, subject_id: trail.subjectId, chain_id: trail.chainId });
       } catch (e) {
         console.error('Study hydration failed:', e);
@@ -257,10 +258,10 @@ export function StudyProvider({ children }) {
     };
 
     return {
-      goToChapter: (book, chapter, verse = 1) => {
+      goToChapter: (book, chapter, verse = 1, { mode = null } = {}) => {
         const nextReading = { book, chapter, verse: verse || 1 };
         scheduleReaderPositionSave(nextReading);
-        setState((s) => ({ ...s, reading: nextReading, selected: nextReading.verse }));
+        setState((s) => ({ ...s, reading: nextReading, readingMode: mode || s.readingMode || 'general', selected: nextReading.verse }));
       },
       selectVerse: (verse) => {
         setState((s) => {
@@ -271,14 +272,22 @@ export function StudyProvider({ children }) {
       },
       startStudy: (refStr, { subjectId = null, chainId = null, cause = 'new-study', worldviewTopicId = null, worldviewClaimId = null } = {}) => {
         setKnowledgeHandoff(false);
-        setState((s) => { const trail = newTrail(refStr, cause, subjectId, chainId, worldviewTopicId, worldviewClaimId); scheduleProfileSave(); return place({ ...s, trail }, refStr); });
+        setState((s) => {
+          const trail = newTrail(refStr, cause, subjectId, chainId, worldviewTopicId, worldviewClaimId);
+          const next = place({ ...s, trail, readingMode: 'general' }, refStr);
+          scheduleReaderPositionSave(next.reading);
+          scheduleProfileSave();
+          return next;
+        });
         track('chain_started', { ref: refStr, subject_id: subjectId, chain_id: chainId });
       },
       continueTo: (refStr, cause = 'reference', ctx = {}) => {
         setState((s) => {
           const trail = s.trail ? appendStep(s.trail, refStr, cause) : newTrail(refStr, cause, ctx.subjectId, ctx.chainId);
           scheduleProfileSave();
-          return place({ ...s, trail }, refStr);
+          const next = place({ ...s, trail, readingMode: 'general' }, refStr);
+          scheduleReaderPositionSave(next.reading);
+          return next;
         });
         track('chain_continued', { ref: refStr, subject_id: ctx.subjectId, chain_id: ctx.chainId });
       },
@@ -289,7 +298,9 @@ export function StudyProvider({ children }) {
           trail = appendStep(trail, toStr, 'precept');
           trail = { ...trail, subjectId: trail.subjectId || subjectId, chainId: trail.chainId || chainId };
           scheduleProfileSave();
-          return place({ ...s, trail, activated: true }, toStr);
+          const next = place({ ...s, trail, activated: true, readingMode: 'general' }, toStr);
+          scheduleReaderPositionSave(next.reading);
+          return next;
         });
         track('precept_followed', { from_ref: fromStr, to_ref: toStr, subject_id: subjectId, chain_id: chainId });
         if (!activatedRef.current) {
