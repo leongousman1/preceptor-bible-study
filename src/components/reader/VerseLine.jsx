@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Bookmark, Link2, NotebookPen, Underline as UnderlineIcon, X,
-  KeyRound, Grape, Sword, Star, GlassWater, CircleHelp, Plus,
+  KeyRound, Grape, Sword, Star, GlassWater, CircleHelp, Plus, Volume2,
 } from 'lucide-react';
 
 // Highlight colors are semantic topic marks, not brand tokens.
@@ -129,6 +129,7 @@ export default function VerseLine({
   onSetFunctionalIcon,
   onMoveFunctionalIcon,
   onRemoveFunctionalIcon,
+  onListenFromHere,
 }) {
   const textRef = useRef(null);
   const rowRef = useRef(null);
@@ -312,6 +313,18 @@ export default function VerseLine({
           </button>
         )}
       </div>
+
+      {selected && (
+        <div className="ml-10 mr-3 mt-1">
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onListenFromHere?.(); }}
+            className="h-8 px-2.5 rounded-md border border-gold/40 text-gold text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-gold-muted"
+          >
+            <Volume2 className="w-3.5 h-3.5" /> Listen from here
+          </button>
+        </div>
+      )}
 
       {markupVisible && preceptRefs.length > 0 && (
         <div className="ml-10 mr-3 mt-1 flex items-center gap-1.5 flex-wrap" aria-label="Scripture connections">
