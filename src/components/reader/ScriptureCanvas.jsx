@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, RotateCw } from 'lucide-react';
+import { AlertTriangle, RotateCw, Eye, EyeOff } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { useReadingPlan } from '@/lib/useReadingPlan';
 import { useChapter } from '@/lib/useChapter';
@@ -20,6 +20,7 @@ export default function ScriptureCanvas() {
   const { book, chapter, verse } = state.reading;
   const { data, isLoading, isError, refetch } = useChapter(book, chapter);
   const precepts = useAllPrecepts();
+  const [markupVisible, setMarkupVisible] = useState(true);
 
   const linked = useMemo(() => {
     const set = new Set();
@@ -186,7 +187,19 @@ export default function ScriptureCanvas() {
 
   return (
     <article className="px-4 md:px-12 pb-[calc(11rem+env(safe-area-inset-bottom))] md:pb-24 max-w-3xl">
-      <ChapterHeader />
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0"><ChapterHeader /></div>
+        <button
+          type="button"
+          onClick={() => setMarkupVisible((v) => !v)}
+          aria-pressed={!markupVisible}
+          aria-label={markupVisible ? 'Switch to clean reading mode' : 'Show Scripture markup'}
+          className="mt-8 md:mt-12 h-10 px-3 shrink-0 rounded-lg border border-hairline text-xs font-semibold text-ink-muted hover:text-gold hover:border-gold inline-flex items-center gap-1.5"
+        >
+          {markupVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          {markupVisible ? 'Clean' : 'Markup'}
+        </button>
+      </div>
       {isDailyChapter && (
         <AudioBar
           supported={speech.supported}
@@ -223,11 +236,12 @@ export default function ScriptureCanvas() {
             return (
               <VerseLine key={v.verse} n={v.verse} text={v.text} fontSize={state.settings.fontSize}
                 selected={state.selected === v.verse} hasPrecepts={linked.has(v.verse)}
-                preceptRefs={marginPrecepts.get(v.verse) || []}
+                markupVisible={markupVisible}
+                preceptRefs={markupVisible ? (marginPrecepts.get(v.verse) || []) : []}
                 onFollowPreceptRef={(item) => actions.followPrecept(item.fromRef, item.toRef, { subjectId: item.subjectId, chainId: item.chainId })}
                 hasNote={!!state.notes[ref]} bookmarked={!!state.bookmarks[ref]}
-                highlight={state.highlights[ref] || null} underline={state.underlines[ref] || null}
-                functionalIcon={state.icons[ref] || null}
+                highlight={markupVisible ? (state.highlights[ref] || null) : null} underline={markupVisible ? (state.underlines[ref] || null) : null}
+                functionalIcon={markupVisible ? (state.icons[ref] || null) : null}
                 onPhraseHighlight={(span, color) => actions.markPhraseHighlight(ref, color, span)}
                 onRemoveHighlight={() => actions.removeHighlight(ref)}
                 onUnderline={(span) => actions.setTriggerUnderline(ref, span)}
