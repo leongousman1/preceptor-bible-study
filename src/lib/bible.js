@@ -79,7 +79,7 @@ export function parseReference(q) {
   const book = findBook(m[1]);
   if (!book) return null;
   const chapter = Number(m[2]);
-  if (chapter < 1 || chapter > book.chapters) return null;
+  if (chapter < 1 || chapter > Number(book.chapters)) return null;
   const verse = m[3] ? Number(m[3]) : null;
   const verseEnd = m[4] ? Number(m[4]) : verse;
   return { book: book.name, chapter, verse, verseEnd };

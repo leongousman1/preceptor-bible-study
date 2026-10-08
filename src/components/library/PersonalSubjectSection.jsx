@@ -19,7 +19,7 @@ export default function PersonalSubjectSection({ openId, onToggle }) {
   const [busy, setBusy] = useState(false);
   const { createPersonalSubject } = useStudy();
 
-  const sorted = [...(personalSubjects || [])].sort((a, b) => (a.status === 'archived') - (b.status === 'archived') || b.updated - a.updated);
+  const sorted = [...(personalSubjects || [])].sort((a, b) => Number(a.status === 'archived') - Number(b.status === 'archived') || b.updated - a.updated);
 
   const submit = async () => {
     if (!title.trim() || busy) return;
