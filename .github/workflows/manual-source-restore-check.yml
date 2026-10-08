@@ -1,0 +1,49 @@
+name: Clean source build verification (manual)
+
+# Deliberately manual only. A PR or push must not spend runner minutes
+# or trigger deployment without the owner's explicit action.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: source-rebuild-manual
+  cancel-in-progress: false
+
+jobs:
+  source-verification:
+    name: Install, typecheck, lint, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Identify source and tool versions
+        run: |
+          echo "Commit: $GITHUB_SHA"
+          node --version
+          npm --version
+
+      - name: Install exact lockfile dependency tree
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Production build (no deploy)
+        run: npm run build
