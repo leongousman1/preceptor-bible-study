@@ -14,7 +14,9 @@ export async function loadBook(bookName) {
   if (cache.has(osisId)) return cache.get(osisId);
   const importer = bookModules[`../data/scripture/${osisId}.json`];
   if (!importer) throw new Error(`Corpus missing for ${bookName}`);
-  const mod = await importer();
+  // Vite glob imports are typed as unknown; each bundled book JSON has
+  // a default export with chapters keyed by chapter number.
+  const mod = /** @type {{ default: { chapters: Record<string, Array<{ verse: number, text: string }>> } }} */ (await importer());
   cache.set(osisId, mod.default);
   return mod.default;
 }
