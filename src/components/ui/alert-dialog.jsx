@@ -40,7 +40,7 @@ const AlertDialogContent = React.forwardRef(renderAlertDialogContent)
 AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName
 
 const AlertDialogHeader = ({
-  className,
+  className = '',
   ...props
 }) => (
   <div
@@ -50,7 +50,7 @@ const AlertDialogHeader = ({
 AlertDialogHeader.displayName = "AlertDialogHeader"
 
 const AlertDialogFooter = ({
-  className,
+  className = '',
   ...props
 }) => (
   <div
