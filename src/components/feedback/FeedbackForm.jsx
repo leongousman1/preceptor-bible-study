@@ -15,7 +15,7 @@ const CATEGORIES = [
   { value: 'general', label: 'General feedback' },
 ];
 
-export default function FeedbackForm({ onDone }) {
+export default function FeedbackForm({ onDone = undefined }) {
   const { state } = useStudy();
   const { toast } = useToast();
   const [category, setCategory] = useState('general');
