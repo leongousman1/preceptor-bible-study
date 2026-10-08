@@ -22,6 +22,7 @@ export function PageHeading({ children, className = '' }) {
 }
 
 // Surface card
+/** @param {React.HTMLAttributes<HTMLElement> & { as?: React.ElementType }} props */
 export function Card({ as: As = 'div', className = '', children, ...props }) {
   return <As className={cn('rounded-lg border border-hairline bg-surface', className)} {...props}>{children}</As>;
 }
