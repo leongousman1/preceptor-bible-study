@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import PageShell from '@/components/PageShell';
-import { Card, SectionLabel, OutlineButton, Chip } from '@/components/ui/study';
+import { Card, OutlineButton, Chip } from '@/components/ui/study';
 import { Check, Trash2, Star } from 'lucide-react';
 
 export default function AdminFeedback() {
