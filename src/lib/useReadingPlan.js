@@ -8,7 +8,7 @@ const CORPUS = (() => {
   const arr = [];
   let idx = 0;
   for (const b of BOOKS) {
-    for (let c = 1; c <= b.chapters; c++) {
+    for (let c = 1; c <= Number(b.chapters); c++) {
       arr.push({ book: b.name, chapter: c, index: idx++ });
     }
   }
