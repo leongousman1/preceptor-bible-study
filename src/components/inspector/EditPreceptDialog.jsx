@@ -22,7 +22,25 @@ const RETRIEVAL_OPTIONS = [
 export default function EditPreceptDialog({ precept }) {
   const { actions } = useStudy();
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({});
+  // Keep the editor fields present from the first render. With an empty
+  // object, TypeScript infers {}, hiding every property used by this form.
+  // The effect below still populates the form from the selected precept.
+  const [f, setF] = useState({
+    title: '',
+    explanation: '',
+    relationship_claim: '',
+    contextual_justification: '',
+    evidentiary_role: '',
+    target_contribution: '',
+    retrieval_origin: '',
+    trigger: '',
+    interpretive_confidence: '',
+    source_interpretation: '',
+    target_interpretation: '',
+    subject_id: '',
+    personal_subject_id: '',
+    status: 'candidate',
+  });
   const [error, setError] = useState('');
 
   useEffect(() => {
