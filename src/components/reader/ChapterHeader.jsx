@@ -42,7 +42,7 @@ export default function ChapterHeader({ verseCount = 1 }) {
             onChange={(e) => actions.goToChapter(book, Number(e.target.value), 1, { mode: 'general' })}
             className="w-full h-10 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink"
           >
-            {Array.from({ length: currentBook?.chapters || 1 }, (_, i) => i + 1).map((c) => <option key={c} value={c}>Chapter {c}</option>)}
+            {Array.from({ length: Number(currentBook?.chapters) || 1 }, (_, i) => i + 1).map((c) => <option key={c} value={c}>Chapter {c}</option>)}
           </select>
         </label>
         <label>
