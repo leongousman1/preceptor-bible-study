@@ -4,7 +4,7 @@ import { appParams } from '@/lib/app-params';
 import { track } from '@/lib/telemetry';
 import { setDiagnosticUser } from '@/lib/clientDiagnostics';
 
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
