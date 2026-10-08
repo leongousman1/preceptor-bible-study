@@ -2,7 +2,7 @@ import React from 'react';
 import { Compass } from 'lucide-react';
 import { useStudy } from '@/lib/StudyContext';
 import { useCurated } from '@/lib/useCurated';
-import { contextFor, parseReference } from '@/lib/bible';
+import { contextFor } from '@/lib/bible';
 
 // Compact Biblical Context chip. Shows the Current verse's storyline era.
 export default function S12Chip() {

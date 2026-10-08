@@ -3,7 +3,7 @@ import { Slider } from '@/components/ui/slider';
 import { useStudy } from '@/lib/StudyContext';
 import PageShell from '@/components/PageShell';
 import { Card, SectionLabel, OutlineButton } from '@/components/ui/study';
-import { MessageSquare, Inbox, BookOpen, LogOut, Route, Trash2 } from 'lucide-react';
+import { MessageSquare, Inbox, BookOpen, LogOut, Route } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import FeedbackForm from '@/components/feedback/FeedbackForm';
 import SavedTrailRow from '@/components/settings/SavedTrailRow';
