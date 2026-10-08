@@ -716,7 +716,7 @@ export function StudyProvider({ children }) {
           })
           .catch((e) => console.error('Knowledge snapshot failed:', e));
       },
-      reviewKnowledge: (id, { recallText } = {}) => {
+      reviewKnowledge: (id, { recallText = '' } = { recallText: '' }) => {
         const patch = { last_reviewed_at: Date.now(), recall_text: recallText || '', revealed: false };
         const beforeRec = stateRef.current.savedKnowledge.find((k) => k.id === id);
         return captureBefore({ entityType: 'SavedKnowledge', record: beforeRec, operation: 'update', mutationId: genMutationId(), userId: userIdRef.current })
@@ -730,7 +730,7 @@ export function StudyProvider({ children }) {
           .then((rec) => { setState((s) => ({ ...s, savedKnowledge: s.savedKnowledge.map((k) => k.id === id ? mapKnowledge(rec) : k) })); })
           .catch((e) => console.error('Reveal failed:', e));
       },
-      correctKnowledge: (id, { correction, revisedConfidence, revisedConclusion } = {}) => {
+      correctKnowledge: (id, { correction = '', revisedConfidence = '', revisedConclusion = '' } = { correction: '', revisedConfidence: '', revisedConclusion: '' }) => {
         const k = stateRef.current.savedKnowledge.find((x) => x.id === id);
         if (!k) return Promise.resolve(null);
         const version = { conclusion: k.conclusion, interpretation: k.interpretation, evidence_refs: k.evidence_refs || [], interpretive_confidence: k.interpretive_confidence, ts: Date.now() };
