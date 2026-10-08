@@ -43,6 +43,7 @@ export async function captureBefore({ entityType, record, operation, mutationId,
 
 // Throttled capture for high-frequency paths (StudyNote autosave, StudyProfile
 // persistence). Returns 'snapshot' | 'throttled' | 'failed'.
+/** @param {{ entityType: string, record: any, operation: string, mutationId?: string, userId: any, key: string }} options */
 export async function captureBeforeThrottled({ entityType, record, operation, mutationId, userId, key }) {
   const now = Date.now();
   const last = lastSnapshot.get(key) || 0;
