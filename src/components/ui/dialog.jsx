@@ -51,7 +51,7 @@ const DialogContent = React.forwardRef(renderDialogContent)
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({
-  className,
+  className = '',
   ...props
 }) => (
   <div
@@ -61,7 +61,7 @@ const DialogHeader = ({
 DialogHeader.displayName = "DialogHeader"
 
 const DialogFooter = ({
-  className,
+  className = '',
   ...props
 }) => (
   <div
