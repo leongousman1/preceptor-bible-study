@@ -4,7 +4,7 @@ import { Minus } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-/** @type {React.ForwardRefRenderFunction<HTMLInputElement, React.ComponentPropsWithoutRef<typeof OTPInput>>} */
+/** @type {React.ForwardRefRenderFunction<HTMLInputElement, Omit<React.ComponentPropsWithoutRef<typeof OTPInput>, 'children'> & { children?: React.ReactNode }>} */
 const renderInputOTP = ({ className, containerClassName, ...props }, ref) => (
   <OTPInput
     ref={ref}
