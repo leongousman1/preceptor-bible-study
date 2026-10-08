@@ -37,13 +37,48 @@ jobs:
           npm --version
 
       - name: Install exact lockfile dependency tree
+        id: install
         run: npm ci --no-audit --no-fund
 
+      # Collect all three results in one manually triggered run. Final verdict
+      # below fails if ANY check failed or did not execute.
       - name: Typecheck
+        id: typecheck
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
         run: npm run typecheck
 
       - name: Lint
+        id: lint
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
         run: npm run lint
 
       - name: Production build (no deploy)
+        id: build
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
         run: npm run build
+
+      - name: Enforce full verification gate
+        if: always()
+        env:
+          INSTALL: ${{ steps.install.outcome }}
+          TYPECHECK: ${{ steps.typecheck.outcome }}
+          LINT: ${{ steps.lint.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          {
+            echo '### Clean-source verification'
+            echo '| Check | Result |'
+            echo '| --- | --- |'
+            echo "| Dependency installation | ${INSTALL} |"
+            echo "| Typecheck | ${TYPECHECK} |"
+            echo "| Lint | ${LINT} |"
+            echo "| Production build | ${BUILD} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$INSTALL" != "success" || "$TYPECHECK" != "success" || "$LINT" != "success" || "$BUILD" != "success" ]]; then
+            echo 'At least one mandatory verification check failed or was skipped.'
+            exit 1
+          fi
+          echo 'All clean-source verification checks passed.'
